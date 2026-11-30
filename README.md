@@ -73,7 +73,7 @@ Charts open in a window; close it to let the script continue. Timings printed by
 
 ```
 The_Codex_of_Machine_Learning.pdf   the finished book
-covers/                             front and back cover artwork (high resolution)
+covers/                             front and back covers, and the 1280×640 social preview
 projects/                           the 16 project scripts, ready to run
 projects/outputs/                   the exact output each script prints
 requirements.txt                    libraries needed for the projects
@@ -87,6 +87,7 @@ book-source/                        everything needed to rebuild the book
   projects/                         annotated project sources (code + line-by-line explanations)
   figs_part1-4.py, figstyle.py      the scripts that draw every illustration
   covers.py                         the script that paints the covers
+  social_preview.py                 the script that makes the social preview banner
   projtool.py, runner.py            turn annotated projects into code tables, outputs and figures
   prep.py, legends.py               chapter preprocessing (quotes, index) and the formula "where" keys
   figs/                             pre-rendered figures and covers
