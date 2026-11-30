@@ -77,6 +77,9 @@ covers/                             front and back cover artwork (high resolutio
 projects/                           the 16 project scripts, ready to run
 projects/outputs/                   the exact output each script prints
 requirements.txt                    libraries needed for the projects
+LICENSE                             MIT License (the code)
+LICENSE-BOOK.md                     all-rights-reserved terms (the book)
+CITATION.cff                        citation details (powers GitHub's "Cite this repository")
 book-source/                        everything needed to rebuild the book
   build.sh                          one command: figures → projects → typesetting
   main.tex, style.tex               the book's LaTeX master file and design
@@ -105,9 +108,36 @@ The build script downloads the decorative fonts (IM FELL English and Cinzel, bot
 
 **Mahir Absar Khan** is an industrial and production engineer and a Research Assistant at the Computational Intelligence and Operations Laboratory. He researches machine learning and LLMs in supply chains, manufacturing, and healthcare, and has co-authored papers at ACM, ICML, IJCAI, and AAAI venues.
 
-## Copyright
+## Citation
 
-Copyright © 2026 Mahir Absar Khan. All rights reserved. The example programs in this repository may be used and adapted freely for learning. See the copyright page of the book for details.
+If this book or its code helps your studies, teaching or research, please cite it. GitHub's **"Cite this repository"** button (in the sidebar) gives these formats automatically from [`CITATION.cff`](CITATION.cff).
+
+**APA**
+
+> Khan, M. A. (2026). *The codex of machine learning: Theory, mathematics and projects for sixteen classic models* (1st ed.). https://github.com/Mahir-606/The-Codex-of-Machine-Learning-By-Mahir_Absar_Khan
+
+**BibTeX**
+
+```bibtex
+@book{khan2026codex,
+  author  = {Khan, Mahir Absar},
+  title   = {The Codex of Machine Learning: Theory, Mathematics and Projects for Sixteen Classic Models},
+  year    = {2026},
+  edition = {1st},
+  url     = {https://github.com/Mahir-606/The-Codex-of-Machine-Learning-By-Mahir_Absar_Khan}
+}
+```
+
+## License
+
+This repository uses two licenses:
+
+| Material | License |
+|---|---|
+| **The book**: the PDF, covers, chapter text, illustrations and the written explanations of the code | **All rights reserved** © 2026 Mahir Absar Khan. See [`LICENSE-BOOK.md`](LICENSE-BOOK.md). |
+| **The code**: the project scripts in `projects/` and the build scripts in `book-source/` | **[MIT License](LICENSE)**: free to use, copy, modify and share, including commercially, as long as the copyright notice is kept. |
+
+You are welcome to read the book here, download it for personal study, and link to this repository. To reuse the book itself beyond brief, cited quotations, please ask the author first.
 
 <p align="center">
   <img src="covers/Cover_Back.jpg" alt="Back cover of The Codex of Machine Learning" width="320">

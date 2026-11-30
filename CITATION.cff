@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this book or its code, please cite it as below."
+title: "The Codex of Machine Learning: Theory, Mathematics and Projects for Sixteen Classic Models"
+authors:
+  - family-names: "Khan"
+    given-names: "Mahir Absar"
+date-released: 2026-12-01
+version: "1st edition"
+repository-code: "https://github.com/Mahir-606/The-Codex-of-Machine-Learning-By-Mahir_Absar_Khan"
+url: "https://github.com/Mahir-606/The-Codex-of-Machine-Learning-By-Mahir_Absar_Khan"
+license: MIT
+keywords:
+  - machine learning
+  - book
+  - python
+  - scikit-learn
+  - xgboost
+  - neural networks
+  - education
+preferred-citation:
+  type: book
+  title: "The Codex of Machine Learning: Theory, Mathematics and Projects for Sixteen Classic Models"
+  authors:
+    - family-names: "Khan"
+      given-names: "Mahir Absar"
+  year: 2026
+  edition: "1st"
+  url: "https://github.com/Mahir-606/The-Codex-of-Machine-Learning-By-Mahir_Absar_Khan"
