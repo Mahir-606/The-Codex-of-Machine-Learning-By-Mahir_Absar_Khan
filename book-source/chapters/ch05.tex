@@ -1,0 +1,120 @@
+\chapter{k-Nearest Neighbours (k-NN)}\label{ch:knn}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+\textbf{"Tell me who your neighbours are, and I will tell you who you are."} To classify a new point, k-NN finds the $k$ most similar examples it has already seen and lets them \textbf{vote}.
+\end{bigidea}
+\begin{pictureit}
+You move to a new town and wonder whether a café is good. You ask the 5 people living closest to it. If 4 say "great", you guess it is great. That is k-NN with $k=5$.
+\end{pictureit}
+k-NN is the simplest model in the book: there are no weights and no equations to solve. It just remembers all the training data. This is why it is called a \term{lazy learner} or \term{instance-based} method.
+
+\section{The algorithm in four steps}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item \textbf{Store} all training examples (that is the whole "training").
+\item For a new point, \textbf{measure the distance} to every stored example.
+\item \textbf{Pick the $k$ closest} ones.
+\item \textbf{Classification}: majority vote. \textbf{Regression}: average of their values.
+\end{enumerate}
+\fig[0.6]{c5_vote}{The same new point gets a different answer with $k=3$ (red wins) and $k=7$ (blue wins). The choice of $k$ matters.}
+\begin{worked}
+Fruits described by (crunchiness, sweetness), both from 1 to 10:\\[2pt]
+\begin{tabular}{lccc}
+Fruit & Features & Distance to new fruit $(6,7)$ & Rank\\\hline
+Apple 1 & $(8,6)$ & $\sqrt{(8-6)^2+(6-7)^2} = \sqrt5 = 2.24$ & 2\\
+Apple 2 & $(7,7)$ & $\sqrt{1+0} = 1.00$ & 1\\
+Orange 1 & $(3,8)$ & $\sqrt{9+1} = 3.16$ & 4\\
+Orange 2 & $(2,7)$ & $\sqrt{16+0} = 4.00$ & 5\\
+Orange 3 & $(4,9)$ & $\sqrt{4+4} = 2.83$ & 3
+\end{tabular}\\[3pt]
+With $k=3$ the neighbours are Apple 2, Apple 1 and Orange 3: two votes to one. \textbf{Prediction: apple.}
+\end{worked}
+
+\section{Measuring closeness}
+\begin{keyformula}[Minkowski distance (the general family)]
+\[d(\mathbf a,\mathbf b) = \Big(\sum_{j=1}^{d}|a_j - b_j|^p\Big)^{1/p}\qquad p=2:\ \text{Euclidean}\qquad p=1:\ \text{Manhattan}\]
+\begin{wherelist}[2]
+  \item[{$d(\mathbf a,\mathbf b)$}] \parbox[t]{\linewidth}{\raggedright distance between points $\mathbf a$ and $\mathbf b$}
+  \item[{$a_j,\ b_j$}] \parbox[t]{\linewidth}{\raggedright their values for feature $j$}
+  \item[{$d$ (on $\Sigma$)}] \parbox[t]{\linewidth}{\raggedright number of features}
+  \item[{$p$}] \parbox[t]{\linewidth}{\raggedright the power that picks the distance type}
+  \item[{$|\cdot|$}] \parbox[t]{\linewidth}{\raggedright absolute value}
+  \item[{$(\cdot)^{1/p}$}] \parbox[t]{\linewidth}{\raggedright the $p$-th root}
+\end{wherelist}
+\end{keyformula}
+Euclidean is the usual straight-line distance; Manhattan adds up the steps along each axis and is less bothered by one very large difference. For text and other high-dimensional data, \term{cosine similarity} (the angle between two vectors) is often used.
+
+\section{Why scaling is a must}
+\begin{worked}
+People described by (age, salary): A $= (25,\ 50\,000)$, B $= (60,\ 51\,000)$, C $= (26,\ 60\,000)$.\\
+Distance A–B $= \sqrt{35^2 + 1000^2} \approx 1\,001$.\qquad Distance A–C $= \sqrt{1^2+10\,000^2}\approx 10\,000$.\\
+So k-NN thinks the 60-year-old is ten times "closer" to A than the 26-year-old, only because salary numbers are bigger. After standardising both features, age gets a fair say.
+\end{worked}
+\begin{watchout}
+Always scale features before k-NN (Chapter~\ref{ch:intro}). In scikit-learn, put a \code{StandardScaler} and the model together in a \code{Pipeline}.
+\end{watchout}
+
+\section{Choosing $k$}
+\fig[1.0]{c5_k}{Small $k$ follows every noisy point (high variance). Huge $k$ ignores the shape of the data (high bias).}
+\begin{itemize}
+\item $k=1$: the boundary is jagged and overfits.
+\item Large $k$: smooth boundary; too large and it just predicts the most common class.
+\item For two classes use an \textbf{odd} $k$ so there are no ties.
+\item A common starting guess is $k\approx\sqrt{n}$; the reliable way is cross-validation (Chapter~\ref{ch:tuning}).
+\end{itemize}
+\begin{memory}
+\textbf{"Small k is nervous, big k is lazy."}
+\end{memory}
+
+\section{Variations}
+\subsection*{Weighted k-NN}
+Closer neighbours should count more. Give each neighbour a vote weight of $1/d$. In scikit-learn: \code{weights="distance"}.
+\subsection*{k-NN for regression}
+\begin{keyformula}[k-NN regression]
+\[\hat y = \frac1k\sum_{i\in\text{neighbours}} y_i \qquad\text{(weighted: } \hat y = \frac{\sum y_i/d_i}{\sum 1/d_i}\text{)}\]
+\begin{wherelist}[2]
+  \item[{$\hat y$}] \parbox[t]{\linewidth}{\raggedright predicted number}
+  \item[{$k$}] \parbox[t]{\linewidth}{\raggedright number of neighbours}
+  \item[{$y_i$}] \parbox[t]{\linewidth}{\raggedright value of neighbour $i$}
+  \item[{$i\in$ neighbours}] \parbox[t]{\linewidth}{\raggedright $i$ runs over the $k$ nearest points}
+  \item[{$d_i$}] \parbox[t]{\linewidth}{\raggedright distance to neighbour $i$}
+  \item[{$1/d_i$}] \parbox[t]{\linewidth}{\raggedright vote weight: closer = bigger}
+\end{wherelist}
+\end{keyformula}
+\begin{worked}
+The 3 most similar houses sold for 200, 220 and 260 (thousand dollars). Prediction $= (200+220+260)/3 \approx 226.7$.
+\end{worked}
+
+\section{The curse of dimensionality}
+With many features (say 1\,000), every point becomes far from every other point, and "nearest" stops meaning much. Imagine trying to find a friend in a corridor (1-D), then in a football field (2-D), then in a 100-storey building (3-D): the more dimensions, the emptier the space. Remedies: choose fewer, better features, or compress them with PCA (Chapter~\ref{ch:pca}).
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+No training time; extremely simple idea. & Slow predictions: compares with every stored point.\\
+Handles any shape of boundary and many classes. & Needs scaling; suffers in high dimensions.\\
+New data can be added instantly. & Must keep the whole dataset in memory.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item k-NN stores the data and predicts by majority vote (or average) of the $k$ nearest points.
+\item Distance: Euclidean $\sqrt{\sum(a_j-b_j)^2}$ or Manhattan $\sum|a_j-b_j|$.
+\item Scale features first. Choose $k$ by cross-validation; small $k$ overfits, large $k$ underfits.
+\item Weighted voting ($1/d$) gives closer neighbours more say.
+\end{itemize}
+\end{remember}
+
+\section{Project 3: Name That Flower}
+\projectcard{Easy}{Name That Flower}{A botanist measures a flower's petals and sepals in the garden. Which of three iris species is it?}{The Iris dataset: 150 flowers, 4 measurements each, 3 species (built into scikit-learn).}{Pipelines (scaling + model); choosing $k$ with cross-validation; predicting a new flower; inspecting its neighbours.}
+\input{gen/p03_iris_code}
+\progoutput{out/p03_iris.txt}
+\input{gen/p03_iris_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item With $k=5$ the model already names 93\% of hidden flowers correctly. Cross-validation suggests $k=8$, which gives the same test score here; on a test set of only 45 flowers, one flower changes accuracy by 2\%.
+\item The garden flower is a close call: 62\% of the neighbours say \emph{virginica} and 38\% say \emph{versicolor}. Its very nearest neighbour is actually a versicolor! This is exactly where these two species overlap in nature.
+\item Notice that we never "trained" any weights: all the knowledge sits in the stored flowers.
+\end{itemize}

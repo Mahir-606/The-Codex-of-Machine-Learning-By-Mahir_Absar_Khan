@@ -1,0 +1,53 @@
+##STEP Step 1 — Tools
+import numpy as np  #: Arrays.
+import pandas as pd  #: Tables.
+import matplotlib.pyplot as plt  #: Charts.
+from sklearn.datasets import make_classification  #: Data generator.
+from sklearn.model_selection import train_test_split, cross_val_score, cross_val_predict, StratifiedKFold  #: Splitting and CV tools.
+from sklearn.pipeline import make_pipeline  #: Scaling + model.
+from sklearn.preprocessing import StandardScaler  #: Scaling.
+from sklearn.linear_model import LogisticRegression  #: Base model and our meta-model.
+from sklearn.neighbors import KNeighborsClassifier  #: Base model.
+from sklearn.svm import SVC  #: Base model.
+from sklearn.ensemble import RandomForestClassifier, StackingClassifier, VotingClassifier  #: Base model, and two ways to combine.
+from sklearn.metrics import roc_auc_score  #: Our score.
+##STEP Step 2 — 3\,000 telecom customers: who will cancel (churn)?
+X, y = make_classification(n_samples=3000, n_features=15, n_informative=7,  #: 3\,000 customers, 15 features, 7 truly useful\dots
+    n_redundant=3, n_clusters_per_class=3, flip_y=0.05, class_sep=0.9,  #: \dots{}some redundant ones, patchy classes, 5\% label noise\dots
+    random_state=8)  #: \dots{}fixed seed.
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, stratify=y, random_state=0)  #: Locked test set.
+cv = StratifiedKFold(5, shuffle=True, random_state=0)  #: The same 5 folds for everything.
+##STEP Step 3 — Four very different base models
+base = [("logreg", make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))),  #: A straight-line thinker\dots
+        ("knn", make_pipeline(StandardScaler(), KNeighborsClassifier(15))),  #: \dots{}a neighbour-asker\dots
+        ("svm", make_pipeline(StandardScaler(), SVC(C=3, probability=True, random_state=0))),  #: \dots{}a widest-street finder (with probabilities)\dots
+        ("forest", RandomForestClassifier(300, n_jobs=-1, random_state=0))]  #: \dots{}and a crowd of trees.
+for name, m in base:  #: Score each base model\dots
+    s = cross_val_score(m, X_tr, y_tr, cv=cv, scoring="roc_auc")  #: \dots{}with 5-fold cross-validated AUC.
+    print(f"{name:<7} CV AUC = {s.mean():.4f}")  #: Print it.
+##STEP Step 4 — Look under the hood: out-of-fold predictions
+oof = pd.DataFrame({name: cross_val_predict(m, X_tr, y_tr, cv=cv,  #: For each base model, predict every training row\dots
+                    method="predict_proba")[:, 1] for name, m in base})  #: \dots{}using a model that never saw that row.
+print(oof.head().round(3))  #: These 4 columns are the meta-model's new features.
+print("Correlation between models:")  #: Different mistakes = more to gain from stacking.
+print(oof.corr().round(2))  #: Correlation of the base models' predictions.
+meta = LogisticRegression().fit(oof, y_tr)  #: Train the meta-model on the out-of-fold predictions.
+print("Meta-model weights:", {k: round(float(v), 2) for k, v in zip(oof.columns, meta.coef_[0])})  #: How much the meta-model trusts each base model.
+##STEP Step 5 — The real thing: StackingClassifier and a simple vote
+stack = StackingClassifier(estimators=base,  #: Level 0: the four base models\dots
+    final_estimator=LogisticRegression(),  #: \dots{}level 1: logistic regression as the meta-model\dots
+    cv=cv, stack_method="predict_proba", n_jobs=-1)  #: \dots{}built from out-of-fold probabilities.
+vote = VotingClassifier(estimators=base, voting="soft", n_jobs=-1)  #: For comparison: just average the probabilities.
+results = {}  #: Test AUC of every model.
+for name, m in base + [("voting", vote), ("STACKING", stack)]:  #: Train every model on all training data\dots
+    m.fit(X_tr, y_tr)  #: \dots{}fit it\dots
+    results[name] = roc_auc_score(y_te, m.predict_proba(X_te)[:, 1])  #: \dots{}and score it once on the locked test set.
+for name, auc in results.items():  #: Print the league table.
+    print(f"{name:<8} test AUC = {auc:.4f}")  #: One line per model.
+##STEP Step 6 — Picture the league table
+names = list(results)  #: Model names in order.
+plt.barh(names, [results[k] for k in names])  #: One bar per model.
+plt.xlim(min(results.values()) - 0.02, 1.0)  #: Zoom in so the differences are visible.
+plt.xlabel("test ROC-AUC"); plt.title("Base models vs voting vs stacking")  #: Labels.
+#%FIG Stacking edges out every individual model and the simple vote. The x-axis is zoomed in: the gains are real but modest, which is typical.
+plt.show()  #: Display.

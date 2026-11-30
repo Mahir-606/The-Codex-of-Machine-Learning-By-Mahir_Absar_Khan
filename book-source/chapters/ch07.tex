@@ -1,0 +1,159 @@
+\chapter{Decision Trees}\label{ch:tree}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+A decision tree is a \textbf{flowchart of yes/no questions}. Starting at the top, each answer sends you down a branch, until you reach a leaf that holds the prediction. The model learns \emph{which questions to ask, and in which order}.
+\end{bigidea}
+\begin{pictureit}
+The game "20 Questions": "Is it an animal?" — yes. "Does it fly?" — no. "Does it live in water?" — yes\dots{} A good player asks the question that splits the possibilities most cleanly first. A decision tree is a machine that has learned to play this game well.
+\end{pictureit}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[level distance=15mm,every node/.style={font=\small},
+  level 1/.style={sibling distance=62mm},level 2/.style={sibling distance=32mm},
+  edge from parent/.style={draw=inksoft,-{Stealth}}]
+\node[rbox] {Is the wind strong?}
+  child {node[gbox] {\textbf{Leaf:} Play}
+         edge from parent node[lbl,left,pos=.4] {no}}
+  child {node[box] {Is it sunny?}
+     child {node[gbox] {\textbf{Leaf:} 50/50}
+            edge from parent node[lbl,left,pos=.4] {yes}}
+     child {node[obox] {\textbf{Leaf:} Don't play}
+            edge from parent node[lbl,right,pos=.4] {no}}
+     edge from parent node[lbl,right,pos=.4] {yes}};
+\node[lbl,anchor=west] at (3.6,0) {$\leftarrow$ root node};
+\node[lbl,anchor=west] at (4.2,-1.5) {$\leftarrow$ internal node};
+\node[lbl,anchor=west] at (4.9,-3.0) {$\leftarrow$ leaves (depth 2)};
+\end{tikzpicture}
+\caption{Anatomy of a tree. The \term{root} asks the first question, \term{internal nodes} ask more, \term{leaves} give answers. The \term{depth} is the number of questions on the longest path.}
+\end{figure}
+
+\section{Which question is best? Measuring impurity}
+A group is \term{pure} if all its members have the same class. We want questions that produce purer groups. Two popular ways to measure "mixed-up-ness":
+\begin{keyformula}[Impurity of a group with class shares $p_1, p_2, \dots, p_K$]
+\[\textbf{Entropy: } H = -\sum_{k=1}^{K} p_k\log_2 p_k\qquad\qquad \textbf{Gini: } G = 1 - \sum_{k=1}^{K} p_k^2\]
+\begin{wherelist}[2]
+  \item[{$H$}] \parbox[t]{\linewidth}{\raggedright entropy of the group}
+  \item[{$G$}] \parbox[t]{\linewidth}{\raggedright Gini impurity of the group}
+  \item[{$K$}] \parbox[t]{\linewidth}{\raggedright number of classes}
+  \item[{$k$}] \parbox[t]{\linewidth}{\raggedright class index}
+  \item[{$p_k$}] \parbox[t]{\linewidth}{\raggedright share of the group belonging to class $k$}
+  \item[{$\log_2$}] \parbox[t]{\linewidth}{\raggedright logarithm base 2}
+  \item[{$\sum_{k=1}^{K}$}] \parbox[t]{\linewidth}{\raggedright add up over the classes}
+\end{wherelist}
+\end{keyformula}
+\fig[0.6]{c7_impurity}{Both measures are 0 for a pure group and largest for a 50/50 mix.}
+Gini is "the chance that two random members belong to different classes"; entropy comes from information theory and measures "surprise". In practice they give almost the same trees; scikit-learn uses Gini by default.
+
+\subsection*{Information gain}
+\begin{keyformula}[Information gain of a split]
+\[\text{Gain} = H(\text{parent}) - \sum_{\text{children}}\frac{n_{\text{child}}}{n_{\text{parent}}}\,H(\text{child})\]
+\begin{wherelist}[2]
+  \item[{Gain}] \parbox[t]{\linewidth}{\raggedright information gain of the split}
+  \item[{$H(\text{parent})$}] \parbox[t]{\linewidth}{\raggedright entropy before the split}
+  \item[{$H(\text{child})$}] \parbox[t]{\linewidth}{\raggedright entropy of one child group}
+  \item[{$n_{\text{child}}$}] \parbox[t]{\linewidth}{\raggedright examples in that child}
+  \item[{$n_{\text{parent}}$}] \parbox[t]{\linewidth}{\raggedright examples in the parent}
+  \item[{$\sum_{\text{children}}$}] \parbox[t]{\linewidth}{\raggedright add up over the child groups}
+\end{wherelist}
+\end{keyformula}
+"Impurity before the question minus the (size-weighted) impurity after." The tree picks the question with the largest gain.
+
+\begin{worked}[Worked Example — should we play football?]
+Ten days of records:\\[2pt]
+\begin{tabular}{cccc@{\hspace{10mm}}cccc}
+Day & Weather & Wind & Play? & Day & Weather & Wind & Play?\\\hline
+1 & Sunny & Weak & Yes & 6 & Rainy & Weak & Yes\\
+2 & Sunny & Weak & Yes & 7 & Rainy & Strong & No\\
+3 & Sunny & Strong & Yes & 8 & Rainy & Strong & No\\
+4 & Sunny & Strong & No & 9 & Rainy & Weak & Yes\\
+5 & Sunny & Weak & Yes & 10 & Rainy & Strong & No
+\end{tabular}\\[4pt]
+\textbf{Parent:} 6 Yes, 4 No. $H = -(0.6\log_2 0.6 + 0.4\log_2 0.4) = 0.442 + 0.529 = 0.971$.\\[2pt]
+\textbf{Split on Weather:} Sunny = 4 Yes/1 No, $H = 0.722$; Rainy = 2 Yes/3 No, $H = 0.971$.\\
+Weighted $= 0.5(0.722)+0.5(0.971) = 0.846$. \quad Gain $= 0.971 - 0.846 = \mathbf{0.125}$.\\[2pt]
+\textbf{Split on Wind:} Weak = 5 Yes/0 No, $H = 0$ (pure!); Strong = 1 Yes/4 No, $H = 0.722$.\\
+Weighted $= 0.5(0)+0.5(0.722) = 0.361$. \quad Gain $= 0.971 - 0.361 = \mathbf{0.610}$.\\[2pt]
+Wind wins, so the root question is "Is the wind strong?". The "weak" branch is pure and becomes a leaf; the "strong" branch is split again (by Weather). That is the tree drawn above. (With Gini: parent $0.48$, after the wind split $0.16$, gain $0.32$ — same winner.)
+\end{worked}
+
+\section{Growing the whole tree}
+The training algorithm (called \term{CART}, Classification And Regression Trees) is short:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item For every feature and every possible threshold, measure the gain of splitting there.
+\item Choose the best split and divide the data into two children.
+\item Repeat on each child (this is called \emph{recursion}).
+\item Stop when a node is pure, too small, or the tree is deep enough. The leaf predicts the majority class (or, for probabilities, the class shares).
+\end{enumerate}
+For a numeric feature such as income, the candidate thresholds are the midpoints between neighbouring sorted values. If incomes are 30, 45, 60, the tree tests "$\le 37.5$" and "$\le 52.5$".
+\begin{memory}
+\textbf{"Ask the question that cleans up the most mess."}
+\end{memory}
+
+\section{Regression trees}
+Trees can also predict numbers. The idea is the same, but impurity is measured by the \textbf{variance} (spread) of the target values, and each leaf predicts the \textbf{mean} of its training values.
+\begin{keyformula}[Regression-tree split quality]
+\[\text{choose the split that minimises}\quad \frac{n_L}{n}\,\text{MSE}_L + \frac{n_R}{n}\,\text{MSE}_R\]
+\begin{wherelist}[2]
+  \item[{$n_L,\ n_R$}] \parbox[t]{\linewidth}{\raggedright examples sent left / right}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright examples at the node}
+  \item[{$\text{MSE}_L,\ \text{MSE}_R$}] \parbox[t]{\linewidth}{\raggedright mean squared error around the mean of the left / right group}
+\end{wherelist}
+\end{keyformula}
+\begin{worked}
+House prices (size $\to$ price): $(50, 100),\ (60, 110),\ (120, 250),\ (130, 270)$.\\
+Split "size $\le 90$": left mean $=105$, right mean $=260$. The leaf errors are tiny ($\pm5$ and $\pm10$), so this split is excellent. A 70\,m\textsuperscript{2} house would get the prediction 105.
+\end{worked}
+That is why a regression tree's prediction looks like a staircase.
+
+\section{Overfitting and pruning}
+A tree allowed to grow forever ends up with one leaf per training point: perfect on training data, poor on new data.
+\fig[1.0]{c7_splits}{Trees cut the space with straight, axis-parallel lines. Without limits, the tree builds tiny boxes around individual noisy points.}
+Ways to keep a tree in check:
+\begin{itemize}
+\item \textbf{Pre-pruning} (stop early): \code{max\_depth}, \code{min\_samples\_split}, \code{min\_samples\_leaf}, \code{max\_leaf\_nodes}.
+\item \textbf{Post-pruning} (grow, then cut back): \term{cost-complexity pruning} chooses the subtree $T$ that minimises
+\[R_\alpha(T) = \text{Error}(T) + \alpha\times(\text{number of leaves})\]
+\begin{wherelist}[2]
+  \item[{$T$}] \parbox[t]{\linewidth}{\raggedright a (pruned) tree}
+  \item[{$R_\alpha(T)$}] \parbox[t]{\linewidth}{\raggedright its penalised score — smaller is better}
+  \item[{Error$(T)$}] \parbox[t]{\linewidth}{\raggedright the tree's training error}
+  \item[{$\alpha$}] \parbox[t]{\linewidth}{\raggedright price per leaf (\code{ccp\_alpha})}
+\end{wherelist}
+
+A bigger $\alpha$ (\code{ccp\_alpha}) prefers smaller trees.
+\end{itemize}
+\textbf{Feature importance}: add up how much each feature reduced impurity across all its splits (weighted by how many samples passed through). This tells you which features the tree relied on.
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Easy to explain: just read the flowchart. & Overfits easily if not pruned.\\
+No scaling needed; handles mixed feature types. & Unstable: small data changes can give a very different tree.\\
+Captures non-linear patterns and interactions. & Staircase/box shapes; poor at smooth trends.\\\bottomrule
+\end{tabular}
+\end{center}
+The instability is exactly what Random Forests fix (Chapter~\ref{ch:rf}).
+
+\begin{remember}
+\begin{itemize}
+\item A tree is a flowchart of questions; leaves hold predictions.
+\item Impurity: entropy $-\sum p\log_2 p$ or Gini $1-\sum p^2$. Choose the split with the largest information gain.
+\item Regression trees minimise variance and predict leaf means.
+\item Prune with \code{max\_depth}, \code{min\_samples\_leaf} or \code{ccp\_alpha} to avoid overfitting.
+\end{itemize}
+\end{remember}
+
+\section{Project 5: Loan Approval Advisor}
+\projectcard{Easy}{Loan Approval Advisor}{A bank wants a transparent, explainable rule for approving loans that a customer can understand.}{600 applicants with income, credit score, debt ratio and years employed. The approvals follow a hidden bank rule with 8\% noise, so we can check whether the tree rediscovers the rule.}{pandas tables; overfitting vs pruning; reading a tree as if/else rules; feature importance; drawing the tree.}
+\input{gen/p05_loan_code}
+\progoutput{out/p05_loan.txt}
+\input{gen/p05_loan_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item The unlimited tree grew 66 leaves and scored 100\% on training data but only 81\% on the test: classic overfitting. The depth-3 tree with 7 leaves scores 91\% on the test. \textbf{Smaller was better.}
+\item The printed rules rediscovered the hidden policy almost exactly: debt ratio $\le 0.44$ (hidden: 0.45), credit score $> 621$ (hidden: 620) and income $> 98$ (hidden: 95). A few odd leaves (like "credit score $\le 471$ $\to$ approve") are the tree chasing the 8\% noise.
+\item Years employed gets importance 0: the tree correctly found it irrelevant, because the hidden rule never used it.
+\item The new applicant (good credit, low debt) is approved with 94\% confidence, and we can explain why in one sentence.
+\end{itemize}

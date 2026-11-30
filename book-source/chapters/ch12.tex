@@ -1,0 +1,228 @@
+\chapter{Artificial Neural Networks}\label{ch:ann}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+A neural network is a team of tiny calculators called \textbf{neurons}, arranged in \textbf{layers}. Each neuron does something very simple: a weighted sum followed by a squashing function. Stacked together, they can learn almost any pattern. They learn by \textbf{backpropagation}: sending the error backwards to adjust every weight a little.
+\end{bigidea}
+\begin{pictureit}
+A factory turns raw materials into a car. Workers on the first line spot simple things (edges, bolts). The next line combines those into parts (wheels, doors). The last line assembles the car. No single worker understands the whole car, yet together they build it. In a network, early layers find simple patterns and later layers combine them into complex ones.
+\end{pictureit}
+
+\section{One artificial neuron}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=Stealth]
+\foreach \i/\n in {1/x_1,2/x_2,3/x_3}{\node[neuron,fill=lapis!12] (x\i) at (0,-\i*1.1+2.2) {$\n$};}
+\node[neuron,minimum size=14mm,fill=sanguine!10,draw=sanguine,line width=1pt] (s) at (3.4,0) {$\Sigma \mid g$};
+\foreach \i/\w in {1/w_1,2/w_2,3/w_3}{\draw[iarr] (x\i) -- node[lbl,above,sloped]{$\w$} (s);}
+\node[lbl] (b) at (3.4,1.5) {bias $b$}; \draw[iarr] (b) -- (s);
+\node[box] (o) at (7.4,0) {$a = g(w_1x_1+w_2x_2+w_3x_3+b)$}; \draw[arr] (s) -- (o);
+\node[lbl,align=center] at (3.4,-1.4) {1. weighted sum $z$\\2. activation $g(z)$};
+\end{tikzpicture}
+\caption{A neuron: multiply each input by its weight, add the bias, then pass the result through an activation function $g$.}
+\end{figure}
+\begin{keyformula}[A neuron]
+\[z = \mathbf{w}\cdot\mathbf{x} + b\qquad\qquad a = g(z)\]
+\begin{wherelist}[2]
+  \item[{$z$}] \parbox[t]{\linewidth}{\raggedright weighted sum of the inputs}
+  \item[{$\mathbf{w}$}] \parbox[t]{\linewidth}{\raggedright the neuron's weights}
+  \item[{$\mathbf{x}$}] \parbox[t]{\linewidth}{\raggedright its inputs}
+  \item[{$b$}] \parbox[t]{\linewidth}{\raggedright its bias}
+  \item[{$a$}] \parbox[t]{\linewidth}{\raggedright the neuron's output (activation)}
+  \item[{$g$}] \parbox[t]{\linewidth}{\raggedright the activation function (ReLU, sigmoid, \dots)}
+\end{wherelist}
+\end{keyformula}
+You have met this before: with $g$ = sigmoid, one neuron \emph{is} logistic regression (Chapter~\ref{ch:logreg}). The original 1958 \term{perceptron} used a step function: output 1 if $z>0$, else 0.
+\begin{worked}
+Inputs $\mathbf{x} = (2,\ 3)$, weights $\mathbf{w} = (0.5,\ -1)$, bias $b = 1$.\\
+$z = 0.5(2) + (-1)(3) + 1 = -1$.\quad With ReLU: $a = \max(0,-1) = 0$.\quad With sigmoid: $a = 1/(1+e^{1}) = 0.27$.
+\end{worked}
+
+\section{Why we need layers}
+A single neuron draws one straight boundary. Some problems, like XOR ("one or the other but not both"), need more.
+\fig[0.85]{c12_xor}{XOR cannot be solved by one straight line. A hidden layer bends the boundary.}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=24mm,y=11mm,>=Stealth]
+\foreach \i in {1,...,3} \node[neuron,fill=lapis!12] (I\i) at (0,-\i+2) {};
+\foreach \i in {1,...,4} \node[neuron,fill=ochre!15] (H\i) at (1,-\i+2.5) {};
+\foreach \i in {1,...,4} \node[neuron,fill=ochre!15] (K\i) at (2,-\i+2.5) {};
+\foreach \i in {1,...,2} \node[neuron,fill=sanguine!12] (O\i) at (3,-\i+1.5) {};
+\foreach \i in {1,...,3} \foreach \j in {1,...,4} \draw[inkfaint,line width=.4pt] (I\i) -- (H\j);
+\foreach \i in {1,...,4} \foreach \j in {1,...,4} \draw[inkfaint,line width=.4pt] (H\i) -- (K\j);
+\foreach \i in {1,...,4} \foreach \j in {1,...,2} \draw[inkfaint,line width=.4pt] (K\i) -- (O\j);
+\node[lbl] at (0,-2.6) {input layer}; \node[lbl] at (1.5,-2.6) {hidden layers}; \node[lbl] at (3,-2.6) {output layer};
+\node[lbl,align=center] at (0,2.7) {features\\$x_1,x_2,x_3$}; \node[lbl,align=center] at (3,2.7) {predictions\\$\hat y_1,\hat y_2$};
+\end{tikzpicture}
+\caption{A fully connected ("dense") network with two hidden layers. Every neuron feeds every neuron in the next layer.}
+\end{figure}
+\begin{itemize}
+\item The \term{input layer} just holds the features.
+\item \term{Hidden layers} build up intermediate patterns. "Deep" learning means many hidden layers.
+\item The \term{output layer} gives the prediction: 1 neuron for yes/no or a number, $K$ neurons for $K$ classes.
+\end{itemize}
+The \term{universal approximation theorem} says that one hidden layer with enough neurons can approximate any smooth function. In practice, deeper networks need far fewer neurons.
+\begin{worked}[Worked Example — counting parameters]
+A network 4 $\to$ 5 $\to$ 3 (4 inputs, 5 hidden, 3 outputs).\\
+Layer 1: $4\times5$ weights $+$ 5 biases $=25$.\quad Layer 2: $5\times3$ weights $+$ 3 biases $=18$.\quad Total: \textbf{43} parameters to learn.
+\end{worked}
+
+\section{Activation functions}
+\fig[1.0]{c12_act}{The four most common activations (red) and their slopes (blue dashed). The slope matters for learning.}
+\begin{center}\small
+\begin{tabular}{p{2.6cm}p{5.6cm}p{6.6cm}}\toprule
+\thead{Activation} & \thead{Where to use it} & \thead{Note}\\\midrule
+ReLU & hidden layers (the default) & fast; slope 1 for $z>0$, so gradients flow well\\
+Leaky ReLU & hidden layers & avoids "dead" neurons stuck at 0\\
+Tanh & hidden layers (small nets) & centred at 0; slopes vanish for large $|z|$\\
+Sigmoid & output for yes/no & gives a probability; slope at most 0.25\\
+Softmax & output for $K$ classes & probabilities that sum to 1\\
+Linear (none) & output for regression & any real number\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Why not skip activations?} A stack of purely linear layers collapses into a single linear layer ($W_2(W_1\mathbf{x}) = (W_2W_1)\mathbf{x}$), so depth would add nothing. The bends make the magic.
+
+\textbf{Vanishing gradients}: the sigmoid's slope is at most 0.25. Backpropagation multiplies one slope per layer, so after 10 sigmoid layers the signal is roughly $0.25^{10}\approx 10^{-6}$: early layers barely learn. ReLU's slope of 1 fixes this, which is a big reason deep learning took off.
+
+\section{Forward propagation}
+Data flows from left to right, layer by layer. For layer $l$ with weight matrix $W^{[l]}$ and bias vector $\mathbf{b}^{[l]}$:
+\begin{keyformula}[Forward pass]
+\[\mathbf{z}^{[l]} = W^{[l]}\,\mathbf{a}^{[l-1]} + \mathbf{b}^{[l]}\qquad\qquad \mathbf{a}^{[l]} = g^{[l]}\!\left(\mathbf{z}^{[l]}\right)\qquad (\mathbf{a}^{[0]} = \mathbf{x})\]
+\begin{wherelist}[2]
+  \item[{$l$}] \parbox[t]{\linewidth}{\raggedright layer number ($0$ = input layer)}
+  \item[{$^{[l]}$}] \parbox[t]{\linewidth}{\raggedright ``belongs to layer $l$'' — not a power}
+  \item[{$\mathbf{z}^{[l]}$}] \parbox[t]{\linewidth}{\raggedright weighted sums of all neurons in layer $l$}
+  \item[{$W^{[l]}$}] \parbox[t]{\linewidth}{\raggedright weight matrix of layer $l$ (one row per neuron)}
+  \item[{$\mathbf{a}^{[l-1]}$}] \parbox[t]{\linewidth}{\raggedright outputs of the previous layer}
+  \item[{$\mathbf{b}^{[l]}$}] \parbox[t]{\linewidth}{\raggedright bias vector of layer $l$}
+  \item[{$g^{[l]}$}] \parbox[t]{\linewidth}{\raggedright activation function of layer $l$}
+  \item[{$\mathbf{a}^{[0]}=\mathbf{x}$}] \parbox[t]{\linewidth}{\raggedright the input features}
+\end{wherelist}
+\end{keyformula}
+\begin{worked}[Worked Example — a forward pass]
+Network 2 $\to$ 2 (ReLU) $\to$ 1 (sigmoid). Input $\mathbf{x} = (1,\ 2)$, true label $y = 1$.\\[2pt]
+Hidden neuron 1: weights $(0.5,\ 0.25)$, bias 0: $z_1 = 0.5 + 0.5 = 1.0$, $a_1 = 1.0$.\\
+Hidden neuron 2: weights $(-1,\ 0.5)$, bias $0.5$: $z_2 = -1 + 1 + 0.5 = 0.5$, $a_2 = 0.5$.\\
+Output: weights $(1,\ -2)$, bias 0: $z = 1(1.0) - 2(0.5) = 0$, so $\hat p = \sigma(0) = 0.5$.\\
+Loss $= -\ln 0.5 = 0.693$. The network is unsure. Let's teach it.
+\end{worked}
+
+\section{Loss functions}
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+\thead{Task} & \thead{Output layer} & \thead{Loss}\\\midrule
+Regression & 1 linear neuron & MSE $\frac1n\sum(\hat y - y)^2$\\
+Yes/no & 1 sigmoid neuron & binary cross-entropy $-[y\ln\hat p + (1-y)\ln(1-\hat p)]$\\
+$K$ classes & $K$ softmax neurons & categorical cross-entropy $-\ln\hat p_{\text{true class}}$\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{wherelist}[2]
+  \item[{$\hat y,\ y$}] \parbox[t]{\linewidth}{\raggedright prediction and true value}
+  \item[{$\hat p$}] \parbox[t]{\linewidth}{\raggedright predicted probability of class 1}
+  \item[{$\hat p_{\text{true class}}$}] \parbox[t]{\linewidth}{\raggedright predicted probability of the correct class}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright number of examples}
+\end{wherelist}
+
+
+\section{Backpropagation: blame flows backwards}
+\begin{pictureit}
+A relay team loses a race. The coach starts with the last runner ("you lost 2 seconds") and works backwards: each runner's share of the blame depends on how much they affected the next runner. Backpropagation hands out blame (gradients) to every weight in exactly this way, using the chain rule.
+\end{pictureit}
+Define the \term{error signal} of a layer as $\boldsymbol\delta^{[l]} = \partial J/\partial\mathbf{z}^{[l]}$. Then:
+\begin{keyformula}[Backpropagation equations]
+\[\boldsymbol\delta^{[L]} = \hat{\mathbf{y}} - \mathbf{y}\qquad\text{(output layer, for sigmoid/softmax + cross-entropy)}\]
+\[\boldsymbol\delta^{[l]} = \left(W^{[l+1]\top}\boldsymbol\delta^{[l+1]}\right)\odot g'\!\left(\mathbf{z}^{[l]}\right)\qquad \frac{\partial J}{\partial W^{[l]}} = \boldsymbol\delta^{[l]}\,\mathbf{a}^{[l-1]\top}\qquad \frac{\partial J}{\partial \mathbf{b}^{[l]}} = \boldsymbol\delta^{[l]}\]
+\begin{wherelist}[2]
+  \item[{$\boldsymbol\delta^{[l]}$}] \parbox[t]{\linewidth}{\raggedright error signal of layer $l$ ($=\partial J/\partial\mathbf{z}^{[l]}$)}
+  \item[{$L$}] \parbox[t]{\linewidth}{\raggedright the last (output) layer}
+  \item[{$\hat{\mathbf{y}},\ \mathbf{y}$}] \parbox[t]{\linewidth}{\raggedright predictions and true labels}
+  \item[{$W^{[l+1]\top}$}] \parbox[t]{\linewidth}{\raggedright next layer's weights, transposed (sends error back)}
+  \item[{$\odot$}] \parbox[t]{\linewidth}{\raggedright multiply element by element}
+  \item[{$g'(\mathbf{z}^{[l]})$}] \parbox[t]{\linewidth}{\raggedright slope of the activation at $\mathbf{z}^{[l]}$}
+  \item[{$\frac{\partial J}{\partial W^{[l]}}$}] \parbox[t]{\linewidth}{\raggedright gradient of the cost for layer $l$'s weights}
+  \item[{$\mathbf{a}^{[l-1]\top}$}] \parbox[t]{\linewidth}{\raggedright previous layer's outputs, transposed}
+  \item[{$\frac{\partial J}{\partial\mathbf{b}^{[l]}}$}] \parbox[t]{\linewidth}{\raggedright gradient for layer $l$'s biases}
+  \item[{$J$}] \parbox[t]{\linewidth}{\raggedright the cost (loss)}
+\end{wherelist}
+\end{keyformula}
+($\odot$ means multiply element by element.) In words: an error at a neuron is the error of the next layer, sent back through the weights, times the neuron's own slope. A weight's gradient is "error at its destination $\times$ activation at its source".
+\begin{worked}[Worked Example — one backpropagation step (continuing)]
+\textbf{Output}: $\delta = \hat p - y = 0.5 - 1 = -0.5$.\\
+Gradients of the output weights $= \delta\times(a_1, a_2) = (-0.5,\ -0.25)$; output bias gradient $=-0.5$.\\[2pt]
+\textbf{Hidden}: ReLU's slope is 1 for both (both $z > 0$).\\
+$\delta_1 = (-0.5)(\text{weight } 1)(1) = -0.5$;\quad $\delta_2 = (-0.5)(\text{weight } {-2})(1) = +1.0$.\\
+Gradients: neuron 1 weights $= \delta_1\,\mathbf{x} = (-0.5,\ -1)$; neuron 2 weights $= \delta_2\,\mathbf{x} = (1,\ 2)$.\\[2pt]
+\textbf{Update} with $\alpha = 0.1$ ($w \leftarrow w - \alpha\cdot$gradient):\\
+output weights $(1.05,\ -1.975)$, bias $0.05$; neuron 1: $(0.55,\ 0.35)$, bias $0.05$; neuron 2: $(-1.1,\ 0.3)$, bias $0.4$.\\[2pt]
+\textbf{New forward pass}: $z_1 = 0.55 + 0.7 + 0.05 = 1.3$; $z_2 = -1.1 + 0.6 + 0.4 = -0.1 \Rightarrow a_2 = 0$.\\
+Output $z = 1.05(1.3) + 0.05 = 1.415$, $\hat p = 0.80$. Loss fell from $0.693$ to $0.22$ in one step.
+\end{worked}
+\begin{memory}
+\textbf{"Forward to guess, backward to blame, step to improve."}
+\end{memory}
+
+\section{Training in practice}
+\subsection*{Epochs and batches}
+An \term{epoch} is one full pass over the training data. Data are fed in \term{mini-batches} (e.g. 32 examples); after each batch the weights are updated once. So 1\,000 examples with batch size 50 means 20 updates per epoch.
+\subsection*{Optimisers: smarter downhill walking}
+\begin{keyformula}[Common optimisers ($g$ = gradient)]
+\[\textbf{SGD: } w \leftarrow w - \alpha g\qquad \textbf{Momentum: } v \leftarrow \beta v + g,\ \ w \leftarrow w - \alpha v\]
+\[\textbf{Adam: } m \leftarrow \beta_1 m + (1-\beta_1)g,\ \ s \leftarrow \beta_2 s + (1-\beta_2)g^2,\ \ w \leftarrow w - \alpha\frac{\hat m}{\sqrt{\hat s}+\epsilon}\]
+\begin{wherelist}[2]
+  \item[{$w$}] \parbox[t]{\linewidth}{\raggedright a weight}
+  \item[{$g$}] \parbox[t]{\linewidth}{\raggedright its gradient $\partial J/\partial w$}
+  \item[{$\alpha$}] \parbox[t]{\linewidth}{\raggedright learning rate}
+  \item[{$\leftarrow$}] \parbox[t]{\linewidth}{\raggedright ``is replaced by''}
+  \item[{$v$}] \parbox[t]{\linewidth}{\raggedright velocity: running sum of past gradients}
+  \item[{$\beta$}] \parbox[t]{\linewidth}{\raggedright momentum factor (e.g. 0.9)}
+  \item[{$m$}] \parbox[t]{\linewidth}{\raggedright running average of gradients}
+  \item[{$s$}] \parbox[t]{\linewidth}{\raggedright running average of squared gradients}
+  \item[{$\beta_1,\beta_2$}] \parbox[t]{\linewidth}{\raggedright how slowly $m$ and $s$ forget (0.9, 0.999)}
+  \item[{$\hat m,\ \hat s$}] \parbox[t]{\linewidth}{\raggedright $m$ and $s$ corrected for the first steps}
+  \item[{$\epsilon$}] \parbox[t]{\linewidth}{\raggedright tiny number to avoid dividing by 0 ($10^{-8}$)}
+\end{wherelist}
+\end{keyformula}
+Momentum is a heavy ball that keeps rolling in a consistent direction. Adam combines momentum ($m$) with a per-weight step size ($s$): weights with big, noisy gradients take smaller steps. ($\hat m, \hat s$ are small corrections for the first few steps.) Adam with $\alpha = 0.001$ is the usual default.
+\fig[0.75]{c12_optim}{On a long, narrow valley, plain gradient descent zig-zags across it, momentum builds speed along it, and Adam rescales each direction.}
+\subsection*{Starting weights}
+Never start all weights at zero: every neuron would compute the same thing and stay identical forever. Use small random numbers, scaled by layer size (\term{Xavier} initialisation for tanh, \term{He} initialisation for ReLU).
+\subsection*{Fighting overfitting}
+Networks have many parameters, so they overfit easily.
+\begin{itemize}
+\item \term{L2 regularisation} (weight decay): add $\lambda\sum w^2$ to the loss (\code{alpha} in scikit-learn).
+\item \term{Dropout}: during training, randomly switch off a fraction (e.g. 20\%) of neurons at each step, so no neuron can rely on another too much.
+\item \term{Early stopping}: watch the validation loss and stop when it starts rising.
+\end{itemize}
+\fig[0.66]{c12_curves}{Training loss keeps falling, but validation loss turns upward: the network has started memorising. Early stopping keeps the best epoch.}
+
+\section{Beyond the basic network}
+Dense networks are the foundation. Special architectures add structure: \textbf{convolutional networks} (CNNs) scan images with small filters, \textbf{recurrent networks} and \textbf{transformers} handle sequences such as text and speech. All of them still use neurons, activations, losses and backpropagation exactly as described here.
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Can learn extremely complex patterns. & Needs lots of data and computing power.\\
+Excellent for images, sound, text. & Many hyperparameters; training can be fiddly.\\
+Features are learned automatically. & Hard to explain ("black box"). On small tables, boosting often wins.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item Neuron: $a = g(\mathbf{w}\cdot\mathbf{x}+b)$. Layers of neurons form a network.
+\item Activations add the bends: ReLU in hidden layers; sigmoid, softmax or linear at the output.
+\item Forward: $\mathbf{a}^{[l]} = g(W^{[l]}\mathbf{a}^{[l-1]}+\mathbf{b}^{[l]})$. Backward: $\boldsymbol\delta^{[l]} = (W^{[l+1]\top}\boldsymbol\delta^{[l+1]})\odot g'(\mathbf{z}^{[l]})$.
+\item Train with mini-batches and Adam; initialise randomly; regularise with L2, dropout and early stopping.
+\end{itemize}
+\end{remember}
+
+\section{Project 10: A Neural Network from Scratch}
+\projectcard{Hard}{A Neural Network from Scratch}{Before using big libraries, understand exactly what happens inside a network by building one with nothing but NumPy, then scale up with scikit-learn.}{The "two moons" dataset (600 points, two curved classes), then the 1\,797 handwritten digits.}{Forward pass, log-loss and every backpropagation line written by hand; plotting a learned boundary; scikit-learn's \code{MLPClassifier} with ReLU, Adam, L2 and early stopping.}
+\input{gen/p10_nn_code}
+\progoutput{out/p10_nn.txt}
+\input{gen/p10_nn_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item Our 20-line network learns: loss falls from 0.89 to 0.03, and it classifies 94.7\% of unseen points correctly. Every line of backpropagation matches the equations in this chapter.
+\item The training loss (0.03) is far lower than the test performance suggests: with 3\,000 epochs and no regularisation the network has started to memorise noisy points. Early stopping or L2 would help, which is exactly what we add in the scikit-learn version.
+\item The MLP reads 95.8\% of digits correctly and stopped by itself after 36 epochs, when its validation score stopped improving.
+\end{itemize}

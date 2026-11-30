@@ -1,0 +1,4 @@
+Loss: start 0.891 -> end 0.033
+Home-made network test accuracy: 0.947
+MLP digits test accuracy: 0.958
+Epochs run before early stopping: 36

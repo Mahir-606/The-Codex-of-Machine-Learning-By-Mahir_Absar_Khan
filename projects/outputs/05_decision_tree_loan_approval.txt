@@ -1,0 +1,36 @@
+   income  credit_score  debt_ratio  years_employed  approved
+0    57.0         569.0        0.56              10         0
+1    53.0         554.0        0.35               0         0
+2    67.0         634.0        0.67              14         0
+3    57.0         809.0        0.26              10         1
+4    45.0         669.0        0.50              21         0
+Approval rate: 0.41
+unlimited: leaves= 66  train=1.000  test=0.813
+  depth 3: leaves=  7  train=0.924  test=0.913
+|--- debt_ratio <= 0.44
+|   |--- credit_score <= 621.00
+|   |   |--- debt_ratio <= 0.03
+|   |   |   |--- class: 0
+|   |   |--- debt_ratio >  0.03
+|   |   |   |--- class: 0
+|   |--- credit_score >  621.00
+|   |   |--- credit_score <= 771.50
+|   |   |   |--- class: 1
+|   |   |--- credit_score >  771.50
+|   |   |   |--- class: 1
+|--- debt_ratio >  0.44
+|   |--- income <= 98.00
+|   |   |--- credit_score <= 471.00
+|   |   |   |--- class: 1
+|   |   |--- credit_score >  471.00
+|   |   |   |--- class: 0
+|   |--- income >  98.00
+|   |   |--- class: 1
+
+credit_score      0.522
+debt_ratio        0.457
+income            0.021
+years_employed    0.000
+dtype: float64
+Decision: APPROVE
+P(approve): 0.94

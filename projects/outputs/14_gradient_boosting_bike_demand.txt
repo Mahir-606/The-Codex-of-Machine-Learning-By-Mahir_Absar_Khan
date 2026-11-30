@@ -1,0 +1,17 @@
+   hour  weekend  temp  humidity  wind  rentals
+0    20        0  20.3      73.0  20.0    111.0
+1    15        1  17.0      77.0  22.0    260.0
+2    12        1  15.0      77.0  13.0    245.0
+3     6        0  30.2      42.0  27.0    109.0
+4     7        1  27.7      96.0  21.0    101.0
+trees=  1  train RMSE=  88.5  test RMSE=  91.9
+trees= 10  train RMSE=  70.9  test RMSE=  73.8
+trees= 50  train RMSE=  43.5  test RMSE=  47.0
+trees=200  train RMSE=  22.0  test RMSE=  29.3
+lr=1.0 : best test RMSE 46.2 at 11 trees
+lr=0.1 : best test RMSE 24.9 at 149 trees
+lr=0.02: best test RMSE 24.3 at 596 trees
+Early stopping used 375 trees
+Linear regression  test RMSE = 91.1
+Random forest      test RMSE = 25.0
+Gradient boosting  test RMSE = 24.7

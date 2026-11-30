@@ -1,0 +1,13 @@
+Machines that failed: 998 of 2000
+One stump test accuracy: 0.71
+round 1: error=0.277 alpha=0.479 splits on humidity
+round 2: error=0.355 alpha=0.299 splits on temp
+round 3: error=0.293 alpha=0.440 splits on oil
+round 4: error=0.290 alpha=0.448 splits on humidity
+Hand-made AdaBoost (10 stumps) accuracy: 0.797
+lr=1.0: best test acc 0.868 at round 94, final 0.852
+lr=0.3: best test acc 0.863 at round 271, final 0.857
+temp       0.271
+noise_db   0.262
+humidity   0.179
+voltage    0.167

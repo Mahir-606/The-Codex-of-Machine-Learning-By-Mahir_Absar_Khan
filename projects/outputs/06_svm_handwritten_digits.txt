@@ -1,0 +1,24 @@
+Images: (1797, 64)  labels: [0 1 2 3 4 5 6 7 8 9]
+linear kernel: test accuracy = 0.978
+  poly kernel: test accuracy = 0.962
+   rbf kernel: test accuracy = 0.982
+Best settings: {'svc__C': 10, 'svc__gamma': 0.01}
+Best CV accuracy: 0.9829
+Test accuracy: 0.98
+Support vectors used: 619 of 1347
+              precision    recall  f1-score   support
+
+           0      1.000     1.000     1.000        45
+           1      0.978     0.978     0.978        46
+           2      0.978     1.000     0.989        44
+           3      0.957     0.978     0.968        46
+           4      0.938     1.000     0.968        45
+           5      0.979     1.000     0.989        46
+           6      0.977     0.956     0.966        45
+           7      1.000     1.000     1.000        45
+           8      1.000     0.953     0.976        43
+           9      1.000     0.933     0.966        45
+
+    accuracy                          0.980       450
+   macro avg      0.981     0.980     0.980       450
+weighted avg      0.981     0.980     0.980       450

@@ -1,0 +1,104 @@
+\chapter{DBSCAN}\label{ch:dbscan}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+DBSCAN (Density-Based Spatial Clustering of Applications with Noise) defines a cluster as a \textbf{crowded region}: a place where many points sit close together. Clusters can have any shape, and points standing alone are labelled \textbf{noise}.
+\end{bigidea}
+\begin{pictureit}
+Look at a city from an aeroplane at night. Bright, dense patches of light are towns, whatever their shape: round, long along a river, curved around a bay. Scattered single lights in the countryside belong to no town. DBSCAN sees data the same way.
+\end{pictureit}
+\fig[0.98]{c10_moons}{k-Means insists on round groups and cuts the moons in half. DBSCAN follows the dense curves.}
+
+\section{Two settings and three kinds of points}
+DBSCAN needs two parameters:
+\begin{itemize}
+\item $\varepsilon$ (\textbf{eps}): the radius of a point's "neighbourhood".
+\item \textbf{minPts} (\code{min\_samples}): how many points (including itself) must be inside that radius for the place to count as crowded.
+\end{itemize}
+\begin{keyformula}[The three roles]
+\[\textbf{Core: } |N_\varepsilon(p)| \ge \text{minPts}\qquad \textbf{Border: } \text{not core, but within } \varepsilon \text{ of a core point}\qquad \textbf{Noise: } \text{neither}\]
+\begin{wherelist}[2]
+  \item[{$p$}] \parbox[t]{\linewidth}{\raggedright a data point}
+  \item[{$\varepsilon$}] \parbox[t]{\linewidth}{\raggedright neighbourhood radius (``epsilon'', \code{eps})}
+  \item[{$N_\varepsilon(p)$}] \parbox[t]{\linewidth}{\raggedright all points within distance $\varepsilon$ of $p$, itself included}
+  \item[{$|N_\varepsilon(p)|$}] \parbox[t]{\linewidth}{\raggedright how many such points}
+  \item[{minPts}] \parbox[t]{\linewidth}{\raggedright the minimum count for a core point (\code{min\_samples})}
+\end{wherelist}
+\end{keyformula}
+$N_\varepsilon(p)$ means "all points within distance $\varepsilon$ of $p$".
+\fig[0.62]{c10_types}{Core points (red) have enough neighbours. Border points (orange) are on the edge of a crowd. Noise points (grey) are alone.}
+
+\section{The algorithm}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item Pick any point not yet visited. Count its neighbours within $\varepsilon$.
+\item If it is not a core point, mark it as noise for now and pick another point.
+\item If it is a core point, start a new cluster. Add all its neighbours. For every neighbour that is also a core point, add \emph{its} neighbours too, and so on: the cluster spreads like a rumour through the crowd.
+\item When the cluster cannot grow any more, go back to step 1. Finish when every point is visited.
+\end{enumerate}
+Points reached from a core point are called \term{density-reachable}. A border point first marked as noise is "rescued" if a cluster later reaches it.
+\begin{memory}
+\textbf{"Crowds make clusters; loners are noise."} A cluster grows from core point to core point, like a rumour passed between friends standing close together.
+\end{memory}
+\begin{worked}
+Points on a line: $1,\ 1.5,\ 2,\ 2.4,\ 6,\ 6.3,\ 6.8,\ 7,\ 15$, with $\varepsilon = 0.6$ and minPts $=3$.\\[2pt]
+\begin{tabular}{lll}
+Point & Neighbours within 0.6 (incl. itself) & Role\\\hline
+1 & 1, 1.5 \ (2) & border (near core 1.5)\\
+1.5 & 1, 1.5, 2 \ (3) & \textbf{core}\\
+2 & 1.5, 2, 2.4 \ (3) & \textbf{core}\\
+2.4 & 2, 2.4 \ (2) & border\\
+6 & 6, 6.3 \ (2) & border\\
+6.3 & 6, 6.3, 6.8 \ (3) & \textbf{core}\\
+6.8 & 6.3, 6.8, 7 \ (3) & \textbf{core}\\
+7 & 6.8, 7 \ (2) & border\\
+15 & 15 \ (1) & noise
+\end{tabular}\\[3pt]
+Result: cluster A $=\{1, 1.5, 2, 2.4\}$, cluster B $=\{6, 6.3, 6.8, 7\}$, noise $=\{15\}$. We never told it there were two clusters.
+\end{worked}
+
+\section{Choosing $\varepsilon$ and minPts}
+\begin{itemize}
+\item \textbf{minPts}: a rule of thumb is at least (number of features $+ 1$); for 2-D data, 4 or 5 is common. Use larger values for noisy data.
+\item \textbf{$\varepsilon$}: draw the \term{k-distance plot}. For every point, compute the distance to its $k$-th nearest neighbour ($k$ = minPts), sort these distances and plot them. Points inside clusters have small distances; noise points have large ones. Choose $\varepsilon$ at the "knee" where the curve shoots upward.
+\end{itemize}
+\fig[0.98]{c10_kdist}{The knee of the k-distance curve suggests $\varepsilon$. With it, DBSCAN finds the three blobs and sets the scattered points aside.}
+\begin{watchout}
+$\varepsilon$ too small: almost everything becomes noise, or clusters shatter into pieces. $\varepsilon$ too large: separate clusters merge into one. Also scale your features, because $\varepsilon$ is a distance.
+\end{watchout}
+
+\section{k-Means or DBSCAN?}
+\begin{center}\small
+\begin{tabular}{p{4.2cm}p{5.2cm}p{5.2cm}}\toprule
+ & \thead{k-Means} & \thead{DBSCAN}\\\midrule
+Number of clusters & you must choose $k$ & found automatically\\
+Cluster shape & round blobs & any shape\\
+Outliers & forced into a cluster & labelled as noise\\
+Settings & $k$ & $\varepsilon$, minPts\\
+Varying densities & copes if blobs are round & struggles (one $\varepsilon$ for all)\\
+Speed on big data & very fast & fast with a spatial index\\\bottomrule
+\end{tabular}
+\end{center}
+Relatives such as \term{OPTICS} and \term{HDBSCAN} handle clusters of different densities by effectively trying many values of $\varepsilon$.
+
+\begin{remember}
+\begin{itemize}
+\item A cluster is a dense region; DBSCAN needs $\varepsilon$ (radius) and minPts (crowd size).
+\item Core: $\ge$ minPts neighbours. Border: near a core. Noise: alone.
+\item Clusters grow from core to core; any shape is possible and the number of clusters is found automatically.
+\item Choose $\varepsilon$ from the knee of the k-distance plot; scale features first.
+\end{itemize}
+\end{remember}
+
+\section{Project 8: City Taxi Hotspots}
+\projectcard{Hard}{City Taxi Hotspots}{A taxi company wants to know where pick-ups cluster so it can station cars there, and it wants random one-off trips ignored.}{1\,000 simulated GPS pick-ups (km coordinates): a round crowd at the station, a curved riverside promenade, a stadium crowd and 250 random trips. We know the true groups, so we can score the result.}{The k-distance plot; the effect of $\varepsilon$; DBSCAN vs k-Means; the Adjusted Rand Index for comparing clusterings with the truth.}
+\input{gen/p08_hotspots_code}
+\progoutput{out/p08_hotspots.txt}
+\input{gen/p08_hotspots_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item $\varepsilon = 0.2$ is too strict: 503 points become noise and the hotspots shatter into 9 pieces. $\varepsilon = 1.0$ is too loose: everything melts into a single cluster. The knee value 0.45 finds exactly the 3 hotspots.
+\item The \term{Adjusted Rand Index} (ARI) measures agreement with the truth (1 = perfect, 0 = random labelling). DBSCAN scores 0.82; k-Means only 0.37, even though we told it the correct $k=3$.
+\item DBSCAN labelled 180 points as noise; the true number of random trips was 250. The rest happened to land inside hotspots, where no method could tell them apart.
+\item The curved riverside cluster is the clearest win: k-Means cuts it into pieces, DBSCAN keeps it whole.
+\end{itemize}

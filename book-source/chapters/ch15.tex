@@ -1,0 +1,104 @@
+\chapter{AdaBoost}\label{ch:ada}
+\chaptermap
+
+\section{The big idea of boosting}
+\begin{bigidea}
+\textbf{Boosting} builds a strong model from many \textbf{weak} ones, trained \emph{one after another}. Each new model concentrates on the examples the previous ones got wrong. \textbf{AdaBoost} (Adaptive Boosting) does this by giving hard examples more \textbf{weight}, and gives each model a \textbf{say} that depends on how accurate it was.
+\end{bigidea}
+\begin{pictureit}
+A student preparing for an exam does a practice test, then spends the next study session on the questions she got wrong. Next session, she again focuses on what she still gets wrong. Each session is short and simple, but together they cover all her weak spots.
+\end{pictureit}
+A \term{weak learner} is a model only slightly better than random guessing. AdaBoost usually uses \term{decision stumps}: trees with a single question (depth 1).
+
+\section{The algorithm}
+Labels are $y_i \in \{-1, +1\}$. Start with equal weights $w_i = 1/n$. Then for each round $m = 1, 2, \dots, M$:
+\begin{keyformula}[AdaBoost, one round]
+\[\textbf{1. Train } h_m \text{ on the weighted data.}\qquad \textbf{2. Weighted error: } \varepsilon_m = \sum_{i:\ h_m(x_i)\ne y_i} w_i\]
+\[\textbf{3. Its say: } \alpha_m = \frac12\ln\frac{1-\varepsilon_m}{\varepsilon_m}\qquad \textbf{4. Re-weight: } w_i \leftarrow \frac{w_i\,e^{-\alpha_m\,y_i\,h_m(x_i)}}{Z_m}\]
+\begin{wherelist}[2]
+  \item[{$m$}] \parbox[t]{\linewidth}{\raggedright round number}
+  \item[{$h_m$}] \parbox[t]{\linewidth}{\raggedright weak learner (stump) of round $m$}
+  \item[{$x_i,\ y_i$}] \parbox[t]{\linewidth}{\raggedright example $i$ and its label ($+1$ or $-1$)}
+  \item[{$h_m(x_i)$}] \parbox[t]{\linewidth}{\raggedright the stump's prediction for example $i$}
+  \item[{$w_i$}] \parbox[t]{\linewidth}{\raggedright weight of example $i$ (here not a model weight)}
+  \item[{$\varepsilon_m$}] \parbox[t]{\linewidth}{\raggedright weighted error of round $m$}
+  \item[{$\sum_{i:\,h_m(x_i)\ne y_i}$}] \parbox[t]{\linewidth}{\raggedright add up over the misclassified examples}
+  \item[{$\alpha_m$}] \parbox[t]{\linewidth}{\raggedright the stump's say (vote weight)}
+  \item[{$\ln$}] \parbox[t]{\linewidth}{\raggedright natural logarithm}
+  \item[{$y_ih_m(x_i)$}] \parbox[t]{\linewidth}{\raggedright $+1$ if correct, $-1$ if wrong}
+  \item[{$Z_m$}] \parbox[t]{\linewidth}{\raggedright total of the new weights (to rescale them to 1)}
+\end{wherelist}
+\end{keyformula}
+$Z_m$ is just the total, so the new weights add up to 1. In step 4, $y_i h_m(x_i) = +1$ for a correct prediction (weight shrinks by $e^{-\alpha}$) and $-1$ for a mistake (weight grows by $e^{\alpha}$).
+\begin{keyformula}[Final strong classifier]
+\[H(x) = \text{sign}\Big(\sum_{m=1}^{M}\alpha_m\,h_m(x)\Big)\]
+\begin{wherelist}[2]
+  \item[{$H(x)$}] \parbox[t]{\linewidth}{\raggedright final prediction for input $x$}
+  \item[{$M$}] \parbox[t]{\linewidth}{\raggedright number of rounds}
+  \item[{sign$(\cdot)$}] \parbox[t]{\linewidth}{\raggedright $+1$ if positive, $-1$ if negative}
+  \item[{$\alpha_m,\ h_m$}] \parbox[t]{\linewidth}{\raggedright say and stump of round $m$}
+\end{wherelist}
+\end{keyformula}
+A weighted vote: accurate stumps shout, poor ones whisper.
+\fig[0.6]{c15_alpha}{A stump's say $\alpha$ depends only on its weighted error. At 50\% error (a coin flip) it gets no say at all.}
+\begin{worked}[Worked Example — one round by hand]
+Five examples, each with weight $0.2$. A stump gets four right and one wrong.\\
+Error $\varepsilon = 0.2$. Say $\alpha = \frac12\ln\frac{0.8}{0.2} = \frac12\ln 4 = 0.693$.\\[2pt]
+New weights before normalising: correct ones $0.2\times e^{-0.693} = 0.2\times0.5 = 0.1$ each; the wrong one $0.2\times e^{0.693} = 0.2\times2 = 0.4$.\\
+Total $= 4(0.1) + 0.4 = 0.8$. Normalised: correct ones $0.125$ each, the wrong one $0.5$.\\[2pt]
+\textbf{The single misclassified example now carries half of all the weight}, so the next stump will try hard to get it right.
+\end{worked}
+\fig[1.0]{c15_rounds}{Point size shows weight. After each round the misclassified points grow, and the next stump cuts in a different place. Fifty weighted stumps combine into a detailed boundary.}
+\begin{memory}
+\textbf{"Weigh the wrong, trust the strong."} Mistakes gain weight; accurate learners gain say.
+\end{memory}
+
+\section{What AdaBoost is really doing}
+It can be shown that AdaBoost is gradient descent on the \term{exponential loss}
+\[L = \sum_i e^{-y_i F(x_i)},\qquad F(x) = \sum_m\alpha_m h_m(x).\]
+\begin{wherelist}[2]
+  \item[{$L$}] \parbox[t]{\linewidth}{\raggedright exponential loss}
+  \item[{$F(x)$}] \parbox[t]{\linewidth}{\raggedright ensemble score $\sum_m\alpha_mh_m(x)$}
+  \item[{$y_i$}] \parbox[t]{\linewidth}{\raggedright label of example $i$ ($\pm1$)}
+  \item[{$e^{-y_iF(x_i)}$}] \parbox[t]{\linewidth}{\raggedright small when right and confident, huge when wrong}
+\end{wherelist}
+
+Each round adds the stump (and the $\alpha$) that lowers this loss the most. This view led directly to \emph{gradient} boosting (next chapter), which allows any loss function.
+
+\subsection*{Practical notes}
+\begin{itemize}
+\item \textbf{Learning rate} (shrinkage) multiplies every $\alpha$ by a number below 1. It learns more slowly but often generalises better (with more rounds).
+\item \textbf{Noise and outliers}: the exponential loss punishes a wrong point more and more, so mislabelled examples can grab huge weights. Clean your labels, or prefer gradient boosting with a gentler loss.
+\item \textbf{Many classes}: the \emph{SAMME} variant (scikit-learn's default) extends AdaBoost beyond two classes.
+\item Weak learners can be deeper trees (depth 2–3) for more complex patterns.
+\end{itemize}
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Turns very simple models into a strong one. & Sensitive to noisy labels and outliers.\\
+Few settings: number of rounds, learning rate. & Sequential: cannot train rounds in parallel.\\
+Elegant, well understood theory. & Usually beaten by gradient boosting today.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item Boosting trains weak learners in sequence, each fixing earlier mistakes.
+\item AdaBoost: error $\varepsilon$, say $\alpha = \frac12\ln\frac{1-\varepsilon}{\varepsilon}$, weights $w_i \leftarrow w_ie^{-\alpha y_ih(x_i)}$, normalise.
+\item Final model: $\text{sign}(\sum\alpha_mh_m(x))$.
+\item It minimises exponential loss, so beware of noisy labels.
+\end{itemize}
+\end{remember}
+
+\section{Project 13: Predicting Machine Failure}
+\projectcard{Medium}{Predicting Machine Failure}{A factory wants to know which machines will break down in the next month, so it can repair them before they stop the production line.}{2\,000 machines with 8 sensor readings (temperature, vibration, pressure, \dots), generated with overlapping classes and 3\% noisy labels.}{How weak a single stump is; AdaBoost written by hand (weights, error, $\alpha$); scikit-learn's AdaBoost; staged accuracy; the learning rate.}
+\input{gen/p13_ada_code}
+\progoutput{out/p13_ada.txt}
+\input{gen/p13_ada_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item One stump alone: 71\%. Our hand-made AdaBoost with only 10 stumps: 79.7\%. The loop is just the four formulas of this chapter.
+\item The printed rounds show the idea working: round 1 asks about humidity; with the weights shifted, round 2 asks about temperature, round 3 about oil. Each new stump looks at the problem from a different angle.
+\item With 400 rounds accuracy reaches about 86–87\%. At learning rate 1.0 it peaks around round 94 and then drifts slightly down (starting to fit noise); at 0.3 it climbs more slowly but more steadily.
+\end{itemize}

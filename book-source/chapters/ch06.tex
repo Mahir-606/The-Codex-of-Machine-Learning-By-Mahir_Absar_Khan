@@ -1,0 +1,173 @@
+\chapter{Naive Bayes}\label{ch:nb}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+Naive Bayes is a \textbf{probability detective}. It starts with a first guess (how common each class is) and updates it with every clue (each word, each measurement), using \textbf{Bayes' theorem}. The class with the highest final probability wins.
+\end{bigidea}
+\begin{pictureit}
+A message arrives with the words "free", "prize", "claim". Each word is a clue. "Free" appears in many spam messages and few normal ones, so it nudges the detective toward spam. Three such clues together make the case almost certain.
+\end{pictureit}
+
+\section{Bayes' theorem}
+\begin{keyformula}[Bayes' theorem]
+\[\underbrace{P(A\mid B)}_{\text{posterior}} = \frac{\overbrace{P(B\mid A)}^{\text{likelihood}}\ \overbrace{P(A)}^{\text{prior}}}{\underbrace{P(B)}_{\text{evidence}}}\]
+\begin{wherelist}[2]
+  \item[{$A$}] \parbox[t]{\linewidth}{\raggedright the hypothesis (e.g. ``spam'', ``sick'')}
+  \item[{$B$}] \parbox[t]{\linewidth}{\raggedright the clue or evidence (e.g. a word, a positive test)}
+  \item[{$P(A\mid B)$}] \parbox[t]{\linewidth}{\raggedright posterior: belief in $A$ after seeing $B$}
+  \item[{$P(B\mid A)$}] \parbox[t]{\linewidth}{\raggedright likelihood: chance of the clue if $A$ is true}
+  \item[{$P(A)$}] \parbox[t]{\linewidth}{\raggedright prior: belief in $A$ before the clue}
+  \item[{$P(B)$}] \parbox[t]{\linewidth}{\raggedright evidence: overall chance of the clue}
+  \item[{$\mid$}] \parbox[t]{\linewidth}{\raggedright ``given''}
+\end{wherelist}
+\end{keyformula}
+\begin{itemize}
+\item \term{Prior} $P(A)$: what we believed \emph{before} seeing the clue.
+\item \term{Likelihood} $P(B\mid A)$: how likely the clue is if $A$ were true.
+\item \term{Evidence} $P(B)$: how likely the clue is overall (it just makes the answers add up to 1).
+\item \term{Posterior} $P(A\mid B)$: our updated belief \emph{after} the clue.
+\end{itemize}
+\begin{worked}[Worked Example — the surprising medical test]
+A disease affects 1\% of people. A test catches 90\% of sick people, but also wrongly flags 5\% of healthy people. You test positive. How worried should you be?\\[3pt]
+\begin{tikzpicture}[level distance=13mm,sibling distance=38mm,every node/.style={font=\small,align=center},
+  edge from parent/.style={draw=inksoft,-{Stealth}}]
+\node[box] {1000 people}
+  child {node[rbox] {10 sick}
+    child[sibling distance=22mm] {node[box,fill=sanguine!20] {9 test +}}
+    child[sibling distance=22mm] {node[box] {1 test $-$}}}
+  child {node[bbox] {990 healthy}
+    child[sibling distance=22mm] {node[box,fill=sanguine!20] {49.5 test +}}
+    child[sibling distance=22mm] {node[box] {940.5 test $-$}}};
+\end{tikzpicture}\\[3pt]
+Positive tests: $9 + 49.5 = 58.5$, of which only 9 are sick.
+\[P(\text{sick}\mid +) = \frac{0.9\times0.01}{0.9\times0.01 + 0.05\times0.99} = \frac{0.009}{0.0585}\approx 0.15\]
+Only 15\%! Because the disease is rare (small prior), most positives are false alarms. Priors matter.
+\end{worked}
+\begin{memory}
+\textbf{"Prior times Likelihood, then Normalise."} Multiply what you believed by how well the clue fits, then rescale so everything adds to 1.
+\end{memory}
+
+\section{From Bayes to a classifier}
+For a class $y$ and features $x_1,\dots,x_d$:
+\[P(y\mid x_1,\dots,x_d) = \frac{P(y)\,P(x_1,\dots,x_d\mid y)}{P(x_1,\dots,x_d)}\]
+\begin{wherelist}[2]
+  \item[{$y$}] \parbox[t]{\linewidth}{\raggedright a class}
+  \item[{$x_1,\dots,x_d$}] \parbox[t]{\linewidth}{\raggedright the $d$ features}
+  \item[{$P(y\mid x_1,\dots)$}] \parbox[t]{\linewidth}{\raggedright posterior: probability of the class given all features}
+  \item[{$P(x_1,\dots\mid y)$}] \parbox[t]{\linewidth}{\raggedright joint likelihood of all features in class $y$}
+  \item[{$P(y)$}] \parbox[t]{\linewidth}{\raggedright prior of the class}
+  \item[{$P(x_1,\dots,x_d)$}] \parbox[t]{\linewidth}{\raggedright evidence (same for every class)}
+\end{wherelist}
+
+Estimating $P(x_1,\dots,x_d\mid y)$ for every combination of features is impossible (too many combinations). So we make the \term{naive assumption}: \emph{given the class, the features are independent of each other.} Then the joint likelihood becomes a simple product:
+\begin{keyformula}[Naive Bayes classifier]
+\[\hat y = \arg\max_{y}\ P(y)\prod_{j=1}^{d}P(x_j\mid y)\]
+\begin{wherelist}[2]
+  \item[{$\hat y$}] \parbox[t]{\linewidth}{\raggedright predicted class}
+  \item[{$y$}] \parbox[t]{\linewidth}{\raggedright a candidate class}
+  \item[{$\arg\max_y$}] \parbox[t]{\linewidth}{\raggedright ``the $y$ that makes this largest''}
+  \item[{$P(y)$}] \parbox[t]{\linewidth}{\raggedright prior probability of class $y$}
+  \item[{$x_j$}] \parbox[t]{\linewidth}{\raggedright the $j$-th feature}
+  \item[{$P(x_j\mid y)$}] \parbox[t]{\linewidth}{\raggedright likelihood of feature $j$ in class $y$}
+  \item[{$\prod_{j=1}^{d}$}] \parbox[t]{\linewidth}{\raggedright multiply the terms for $j=1,\dots,d$}
+  \item[{$d$}] \parbox[t]{\linewidth}{\raggedright number of features}
+\end{wherelist}
+\end{keyformula}
+"$\arg\max_y$" means "the class $y$ that gives the biggest value". We can skip the denominator because it is the same for every class.
+
+The assumption is "naive" because it is usually false: the words "credit" and "card" do appear together. Yet the classifier still works surprisingly well, because to classify we only need the \emph{right class to win}, not perfect probabilities.
+
+\begin{worked}[Worked Example — a tiny spam filter]
+Training set: 4 spam and 6 normal messages, so $P(\text{spam}) = 0.4$, $P(\text{ham}) = 0.6$.\\
+"free" appears in 3 of 4 spam and 1 of 6 ham; "win" appears in 2 of 4 spam and 1 of 6 ham.\\
+New message: "free win".\\[2pt]
+Spam score $= 0.4\times\frac34\times\frac24 = 0.150$.\qquad Ham score $= 0.6\times\frac16\times\frac16 = 0.0167$.\\
+Normalise: $P(\text{spam}\mid\text{message}) = \frac{0.150}{0.150+0.0167} = 0.90$. \textbf{Spam!}
+\end{worked}
+
+\section{Two practical tricks}
+\subsection*{1. Laplace smoothing: never multiply by zero}
+If the word "meeting" never appeared in any spam message, then $P(\text{meeting}\mid\text{spam}) = 0$, and one innocent word would force the whole spam score to 0. We fix this by pretending every word was seen $\alpha$ extra times (usually $\alpha = 1$):
+\begin{keyformula}[Laplace (add-one) smoothing]
+\[P(w\mid c) = \frac{\text{count}(w, c) + \alpha}{\text{total words in } c + \alpha\,|V|}\qquad |V| = \text{vocabulary size}\]
+\begin{wherelist}[2]
+  \item[{$P(w\mid c)$}] \parbox[t]{\linewidth}{\raggedright probability of word $w$ in class $c$}
+  \item[{$w$}] \parbox[t]{\linewidth}{\raggedright a word (here not a weight)}
+  \item[{$c$}] \parbox[t]{\linewidth}{\raggedright a class, e.g. spam or ham}
+  \item[{count$(w,c)$}] \parbox[t]{\linewidth}{\raggedright times $w$ appears in class-$c$ training text}
+  \item[{$\alpha$}] \parbox[t]{\linewidth}{\raggedright smoothing amount, usually 1}
+  \item[{total words in $c$}] \parbox[t]{\linewidth}{\raggedright all word occurrences in class $c$}
+  \item[{$|V|$}] \parbox[t]{\linewidth}{\raggedright vocabulary size: number of distinct words}
+\end{wherelist}
+\end{keyformula}
+\begin{worked}
+Spam messages contain 50 words in total, the vocabulary has 100 words, and "meeting" appears 0 times in spam.\\
+Without smoothing: $0/50 = 0$. With $\alpha=1$: $(0+1)/(50+100) = 0.0067$. Small, but not a death sentence.
+\end{worked}
+\subsection*{2. Add logs instead of multiplying}
+Multiplying hundreds of small probabilities underflows to 0 on a computer. Since $\ln$ turns products into sums (Chapter~\ref{ch:math}):
+\[\hat y = \arg\max_y\Big[\ln P(y) + \sum_{j}\ln P(x_j\mid y)\Big]\]
+\begin{wherelist}[2]
+  \item[{$\ln P(y)$}] \parbox[t]{\linewidth}{\raggedright log of the prior}
+  \item[{$\sum_j\ln P(x_j\mid y)$}] \parbox[t]{\linewidth}{\raggedright sum of the log-likelihoods of the features}
+  \item[{$\arg\max_y$}] \parbox[t]{\linewidth}{\raggedright the class with the largest total}
+  \item[{$\hat y$}] \parbox[t]{\linewidth}{\raggedright predicted class}
+\end{wherelist}
+
+
+\section{Three flavours of Naive Bayes}
+\begin{center}\small
+\begin{tabular}{p{2.7cm}p{4.5cm}p{7.6cm}}\toprule
+\thead{Flavour} & \thead{Features are\dots} & \thead{Likelihood $P(x_j\mid y)$}\\\midrule
+Multinomial & counts (how many times each word appears) & share of class-$y$ words that are word $j$ (smoothed)\\
+Bernoulli & yes/no (word present or not) & $p_{jy}^{x_j}(1-p_{jy})^{1-x_j}$; it also counts \emph{missing} words as clues\\
+Gaussian & continuous numbers (height, weight) & a bell curve: $\frac{1}{\sqrt{2\pi\sigma_{y}^2}}\exp\!\Big(-\frac{(x_j-\mu_{y})^2}{2\sigma_{y}^2}\Big)$\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{wherelist}[2]
+  \item[{$x_j$}] \parbox[t]{\linewidth}{\raggedright feature $j$ (1 = word present, 0 = absent, for Bernoulli)}
+  \item[{$p_{jy}$}] \parbox[t]{\linewidth}{\raggedright chance feature $j$ is present in class $y$}
+  \item[{$\mu_y,\ \sigma_y$}] \parbox[t]{\linewidth}{\raggedright mean and standard deviation of feature $j$ in class $y$}
+  \item[{$\exp(\cdot)$}] \parbox[t]{\linewidth}{\raggedright $e$ to the power of $(\cdot)$}
+  \item[{$\pi$}] \parbox[t]{\linewidth}{\raggedright the circle number $\approx 3.1416$}
+\end{wherelist}
+
+For Gaussian NB, training just means computing the mean $\mu$ and standard deviation $\sigma$ of each feature in each class.
+\fig[0.68]{c6_gauss}{For a 175\,cm student, the "YES" curve is much higher than the "NO" curve, so the height is a strong clue for "plays basketball".}
+\begin{worked}
+Plugging $x=175$ into the two bell curves gives likelihoods $0.0395$ (YES: $\mu=181,\sigma=7$) and $0.0064$ (NO: $\mu=162,\sigma=6$). With equal priors:
+$P(\text{YES}\mid 175) = \frac{0.0395}{0.0395+0.0064} \approx 0.86$.
+\end{worked}
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Extremely fast to train and predict. & The independence assumption is rarely true.\\
+Works well with little data and many features (text). & Probabilities are often over-confident (too close to 0 or 1).\\
+Simple to update with new data. & Gaussian NB assumes bell-shaped features.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item Bayes: posterior $\propto$ likelihood $\times$ prior.
+\item Naive assumption: features independent given the class, so $P(\mathbf{x}\mid y) = \prod_j P(x_j\mid y)$.
+\item Use Laplace smoothing to avoid zeros and logs to avoid underflow.
+\item Multinomial for counts, Bernoulli for yes/no, Gaussian for measurements.
+\end{itemize}
+\end{remember}
+
+\section{Project 4: Spam Filter}
+\projectcard{Medium}{Pocket Spam Filter}{Your phone receives dozens of text messages. Can we automatically tell scam/spam messages from normal ones?}{32 short text messages written in the style of real SMS spam and everyday chats, plus 6 new test messages. Bonus: the Wine dataset.}{Turning text into numbers (bag of words); Multinomial NB with Laplace smoothing; computing the posterior by hand with logs; finding the most "spammy" words; Gaussian NB.}
+\input{gen/p04_spam_code}
+\progoutput{out/p04_spam.txt}
+\input{gen/p04_spam_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item All six unseen messages are classified correctly. "Are you coming to football practice?" gets the highest spam probability among the normal ones (0.34), because "you" and "to" are common in spam too, but it stays below 0.5.
+\item Our hand calculation with log-probabilities gives exactly scikit-learn's answer (0.9946): Naive Bayes is literally just counting, smoothing and adding logs.
+\item The spammiest words — \emph{now, free, claim, win, cash, prize} — are what any person would pick. The model is easy to explain.
+\item With only 32 training messages this is a toy; a real filter would learn from thousands, but the code would be the same.
+\item Gaussian NB scores about 97\% on the wine data with zero tuning.
+\end{itemize}

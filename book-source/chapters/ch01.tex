@@ -1,0 +1,175 @@
+\chapter{What Is Machine Learning?}\label{ch:intro}
+\chaptermap
+
+\note{Leonardo filled his notebooks by watching birds again and again until he understood flight. A machine learns the same way: by looking at many examples.}
+
+\section{Learning from examples}
+\begin{bigidea}
+\textbf{Machine learning (ML)} means giving a computer lots of \emph{examples} and letting it discover the \emph{rule} by itself, instead of a human writing the rule by hand.
+\end{bigidea}
+
+Think about how a small child learns what a cat is. Nobody gives the child a rulebook ("four legs, whiskers, pointed ears\dots"). Parents simply point: \emph{cat}, \emph{cat}, \emph{dog}, \emph{cat}. After enough examples, the child can recognise a cat she has never seen before. Machine learning copies this idea.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=6mm and 10mm]
+\node[lbl] (t1) {Traditional programming};
+\node[box,below=3mm of t1,xshift=-22mm] (d1) {Data};
+\node[box,below=2mm of d1] (r1) {Rules\\(written by a human)};
+\node[rbox,right=14mm of $(d1)!0.5!(r1)$] (p1) {Computer};
+\node[gbox,right=10mm of p1] (a1) {Answers};
+\draw[iarr] (d1.east) -- (p1); \draw[iarr] (r1.east) -- (p1); \draw[arr] (p1) -- (a1);
+\node[lbl,right=50mm of t1] (t2) {Machine learning};
+\node[box,below=3mm of t2,xshift=-22mm] (d2) {Data};
+\node[box,below=2mm of d2] (r2) {Answers\\(examples)};
+\node[rbox,right=14mm of $(d2)!0.5!(r2)$] (p2) {Computer};
+\node[gbox,right=10mm of p2] (a2) {Rules\\(a model)};
+\draw[iarr] (d2.east) -- (p2); \draw[iarr] (r2.east) -- (p2); \draw[arr] (p2) -- (a2);
+\end{tikzpicture}
+\caption{In normal programming we give the computer rules. In machine learning we give it examples and it \emph{produces} the rules.}
+\end{figure}
+
+\subsection*{The words you will meet everywhere}
+Imagine a small table about houses:
+
+\begin{center}\small
+\begin{tabular}{cccc|c}
+\toprule
+\thead{Size (m\textsuperscript{2})} & \thead{Bedrooms} & \thead{Age (years)} & \thead{Near a park?} & \thead{Price (\$1000s)}\\ \midrule
+120 & 3 & 10 & yes & 260\\
+75 & 2 & 35 & no & 150\\
+200 & 4 & 2 & yes & 420\\ \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item A \term{sample} (or \emph{example}, \emph{row}, \emph{observation}) is one house.
+\item A \term{feature} (or \emph{input}, written $x$) is one column we use to make a guess: size, bedrooms, age, park.
+\item The \term{label} (or \emph{target}, written $y$) is the thing we want to predict: the price.
+\item A \term{model} is the "rule" the computer learns, for example \emph{price} $\approx 30 + 1.8\times$\emph{size}.
+\item \term{Training} (or \emph{fitting}) is the process of finding that rule from the data.
+\item \term{Prediction} (written $\hat y$, said "y-hat") is the model's guess for a new house.
+\end{itemize}
+
+\begin{memory}
+\textbf{x goes in, y comes out, the hat means "guess".}\quad $x$ = features (what we know), $y$ = the true answer, $\hat y$ = the model's guess. Learning means making $\hat y$ as close to $y$ as possible.
+\end{memory}
+
+\section{The three families of learning}
+\begin{itemize}
+\item \term{Supervised learning}: every example comes \emph{with} the right answer (a label), like a student with an answer key. Two kinds:
+  \begin{itemize}
+  \item \textbf{Regression} — the answer is a \emph{number} (price, temperature, score).
+  \item \textbf{Classification} — the answer is a \emph{category} (spam / not spam, cat / dog / bird).
+  \end{itemize}
+\item \term{Unsupervised learning}: there are \emph{no} answers. The computer looks for structure on its own, such as groups (\emph{clustering}) or a simpler way to describe the data (\emph{dimensionality reduction}).
+\item \term{Reinforcement learning}: an agent learns by trial and error, collecting rewards (like training a dog with treats). It is not covered in this book.
+\end{itemize}
+\fig[1.0]{c1_types}{The three jobs you will learn in this book. Left: draw a line to predict a number. Middle: draw a border between categories. Right: discover groups nobody labelled.}
+
+\begin{center}\small
+\begin{tabular}{p{3.4cm}p{5.4cm}p{6.2cm}}
+\toprule
+\thead{Family} & \thead{Question it answers} & \thead{Models in this book}\\\midrule
+Regression & "How much? How many?" & Linear \& Polynomial Regression, k-NN, Trees, SVR, Ensembles\\
+Classification & "Which category?" & Logistic Regression, k-NN, Naive Bayes, Trees, SVM, Neural Nets, Ensembles\\
+Clustering & "Which things belong together?" & k-Means, DBSCAN\\
+Dimensionality reduction & "Can I describe this with fewer numbers?" & PCA\\\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The machine-learning recipe}
+Every project in this book follows the same seven steps. Learn them once and you can tackle any ML problem.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=3mm]
+\node[rbox,text width=17mm] (a) {1. Ask a clear question};
+\node[box,right=of a,text width=17mm] (b) {2. Collect data};
+\node[box,right=of b,text width=17mm] (c) {3. Clean \& explore};
+\node[box,right=of c,text width=17mm] (d) {4. Split train / test};
+\node[bbox,right=of d,text width=17mm] (e) {5. Train a model};
+\node[obox,right=of e,text width=17mm] (f) {6. Evaluate on test data};
+\node[gbox,right=of f,text width=17mm] (g) {7. Use \& improve};
+\foreach \u/\v in {a/b,b/c,c/d,d/e,e/f,f/g} \draw[arr] (\u) -- (\v);
+\draw[arr,dashed] (f.south) to[bend left=25] node[lbl,below]{not good enough? try another model or tune it} (e.south);
+\end{tikzpicture}
+\caption{The seven-step recipe used in every project.}
+\end{figure}
+
+\section{Train and test: no peeking at the exam}
+\begin{pictureit}
+A teacher gives you 100 practice questions. If the real exam uses \emph{exactly the same} 100 questions, a student who memorised the answers gets full marks without understanding anything. A fair exam uses \emph{new} questions.
+\end{pictureit}
+So we split our data:
+\begin{itemize}
+\item \term{Training set} (usually 70–80\%): the model learns from these.
+\item \term{Test set} (20–30\%): kept hidden until the very end. It tells us how the model will do on \emph{new} data.
+\item Sometimes also a \term{validation set}: a "practice exam" used to choose settings (Chapter~\ref{ch:tuning}).
+\end{itemize}
+
+\section{Underfitting and overfitting}
+A good model must find the real pattern but ignore random noise.
+\fig[1.0]{c1_fit}{The same 18 points fitted by three curves. Too simple misses the pattern; too complex wiggles through every point, including the noise.}
+\begin{itemize}
+\item \term{Underfitting}: the model is too simple. It does badly on training \emph{and} test data. (A student who did not study.)
+\item \term{Overfitting}: the model is too complex. It is excellent on training data but bad on test data. (A student who memorised the practice answers.)
+\item \textbf{Good fit}: does well on both.
+\end{itemize}
+
+\subsection*{Bias and variance}
+Errors come from two sources. Picture throwing darts where the bull's-eye is the truth:
+\fig[1.0]{c1_darts}{Bias = how far the darts land from the centre \emph{on average}. Variance = how scattered the darts are.}
+\begin{itemize}
+\item \term{Bias}: error from wrong assumptions (the model is too simple) $\Rightarrow$ underfitting.
+\item \term{Variance}: error from being too sensitive to the particular training data $\Rightarrow$ overfitting.
+\end{itemize}
+Making a model more complex lowers bias but raises variance. Finding the sweet spot is called the \term{bias–variance trade-off}, and much of this book is about tools for it (regularisation, pruning, ensembles, tuning).
+
+\begin{memory}
+\textbf{"Simple = Stubborn, Complex = Copycat."} A high-bias model stubbornly ignores the data; a high-variance model copies every detail, even the noise.
+\end{memory}
+
+\section{Feature scaling}
+Some models (k-NN, SVM, neural networks, gradient descent, PCA, k-Means) compare numbers directly. If one feature is "salary" (in tens of thousands) and another is "age" (in tens), salary will dominate just because its numbers are bigger. We fix this by putting all features on a similar scale.
+\begin{keyformula}[Two common scalings]
+\[\textbf{Standardisation: } z = \frac{x - \mu}{\sigma}\qquad\qquad \textbf{Min–max: } x' = \frac{x - x_{\min}}{x_{\max} - x_{\min}}\]
+\begin{wherelist}[2]
+  \item[{$z$}] \parbox[t]{\linewidth}{\raggedright standardised value (z-score)}
+  \item[{$x$}] \parbox[t]{\linewidth}{\raggedright original value of the feature}
+  \item[{$\mu$}] \parbox[t]{\linewidth}{\raggedright mean (``mu'') of the feature, from training data}
+  \item[{$\sigma$}] \parbox[t]{\linewidth}{\raggedright standard deviation (``sigma'') of the feature}
+  \item[{$x'$}] \parbox[t]{\linewidth}{\raggedright min–max scaled value, between 0 and 1}
+  \item[{$x_{\min}$}] \parbox[t]{\linewidth}{\raggedright smallest value of the feature}
+  \item[{$x_{\max}$}] \parbox[t]{\linewidth}{\raggedright largest value of the feature}
+\end{wherelist}
+\end{keyformula}
+Standardisation makes each feature have mean 0 and standard deviation 1 ($\mu$ = mean, $\sigma$ = standard deviation, see Chapter~\ref{ch:math}). Min–max squeezes values into the range 0 to 1.
+\begin{worked}
+Ages: 20, 30, 40. Mean $\mu = 30$, standard deviation $\sigma \approx 8.16$. Standardised: $\frac{20-30}{8.16} = -1.22$, $\;0$, $\;+1.22$. Min–max: $0,\ 0.5,\ 1$.
+\end{worked}
+\begin{watchout}
+Compute $\mu$ and $\sigma$ on the \emph{training} set only, then apply the same numbers to the test set. Using the test set to compute them is called \term{data leakage}: it lets information from the "exam" sneak into studying.
+\end{watchout}
+
+\section{Your toolbox: Python}
+All projects use Python 3 with these free libraries. Install them once with:
+\begin{center}\code{pip install numpy pandas matplotlib scikit-learn xgboost}\end{center}
+\begin{center}\small
+\begin{tabular}{lp{11cm}}\toprule
+\thead{Library} & \thead{What it does}\\\midrule
+NumPy & Fast maths on arrays (lists of numbers).\\
+pandas & Tables of data, like a spreadsheet inside Python.\\
+Matplotlib & Draws charts and pictures.\\
+scikit-learn & Ready-made ML models with the same simple pattern: \code{model.fit(X, y)} then \code{model.predict(X\_new)}.\\
+XGBoost & A very fast, competition-winning boosting library (Chapter~\ref{ch:xgb}).\\\bottomrule
+\end{tabular}
+\end{center}
+Every project uses a fixed random seed, so when you run the code you get the same numbers shown in this book. (Your chart colours may look different; the book uses its own parchment style.)
+
+\begin{remember}
+\begin{itemize}
+\item ML = learning rules from examples. Features $x$ go in, predictions $\hat y$ come out.
+\item Supervised (with answers): regression (numbers) and classification (categories). Unsupervised (no answers): clustering and dimensionality reduction.
+\item Always judge a model on a test set it has never seen.
+\item Underfitting = too simple (high bias). Overfitting = too complex (high variance).
+\item Scale your features for distance- and gradient-based models, using training data only.
+\end{itemize}
+\end{remember}

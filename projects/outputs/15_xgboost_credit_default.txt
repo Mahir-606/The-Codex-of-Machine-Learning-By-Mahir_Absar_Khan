@@ -1,0 +1,7 @@
+Default rate: 0.108
+XGBoost trained in 0.3s; best iteration = 77
+Test ROC-AUC: 0.868
+Test PR-AUC : 0.542 (baseline = 0.108 )
+threshold 0.5: caught 331/430 defaulters, 703 false alarms
+threshold 0.7: caught 207/430 defaulters, 198 false alarms
+sklearn GB: 6.0s, test AUC = 0.867

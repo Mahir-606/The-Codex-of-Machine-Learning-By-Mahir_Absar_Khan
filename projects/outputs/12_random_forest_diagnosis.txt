@@ -1,0 +1,18 @@
+Single tree   test accuracy: 0.906
+Random forest test accuracy: 0.971
+Forest OOB accuracy (free estimate): 0.962
+OOB by forest size: [0.922, 0.945, 0.947, 0.962, 0.965, 0.962]
+worst concave points    0.142
+worst perimeter         0.126
+worst radius            0.115
+worst area              0.104
+mean concave points     0.095
+mean concavity          0.057
+mean perimeter          0.054
+mean radius             0.039
+mean area               0.039
+area error              0.032
+dtype: float64
+Trees voting benign: 150 of 300
+Forest probability: [0.5 0.5]
+True label: benign

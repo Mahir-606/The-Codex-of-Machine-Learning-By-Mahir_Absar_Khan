@@ -1,0 +1,23 @@
+logreg  CV AUC = 0.7061
+knn     CV AUC = 0.8688
+svm     CV AUC = 0.8849
+forest  CV AUC = 0.8981
+   logreg    knn    svm  forest
+0   0.750  1.000  0.982   0.940
+1   0.477  0.667  0.839   0.740
+2   0.557  0.933  0.966   0.807
+3   0.831  0.800  0.792   0.723
+4   0.644  0.733  0.938   0.817
+Correlation between models:
+        logreg   knn   svm  forest
+logreg    1.00  0.57  0.53    0.62
+knn       0.57  1.00  0.88    0.87
+svm       0.53  0.88  1.00    0.90
+forest    0.62  0.87  0.90    1.00
+Meta-model weights: {'logreg': -2.04, 'knn': 1.93, 'svm': 1.68, 'forest': 5.35}
+logreg   test AUC = 0.7293
+knn      test AUC = 0.8932
+svm      test AUC = 0.8841
+forest   test AUC = 0.9032
+voting   test AUC = 0.9018
+STACKING test AUC = 0.9081

@@ -1,0 +1,7 @@
+# Libraries needed to run the 16 projects (versions used to produce the book's outputs)
+numpy>=2.0        # book: 2.5.3
+pandas>=2.0       # book: 3.0.5
+matplotlib>=3.8   # book: 3.11.2
+scikit-learn>=1.5 # book: 1.9.1
+xgboost>=2.0      # book: 3.4.1
+scipy>=1.11       # book: 1.18.1

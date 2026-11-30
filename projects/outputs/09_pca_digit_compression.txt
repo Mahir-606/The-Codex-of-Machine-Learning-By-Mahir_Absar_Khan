@@ -1,0 +1,7 @@
+Original size: (1797, 64)
+Variance kept by 2 PCs: 0.285
+Components for 95% variance: 29
+ 5 components -> test accuracy 0.813
+10 components -> test accuracy 0.898
+20 components -> test accuracy 0.940
+64 components -> test accuracy 0.967

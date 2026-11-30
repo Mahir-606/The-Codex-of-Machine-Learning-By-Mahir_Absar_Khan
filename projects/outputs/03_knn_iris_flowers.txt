@@ -1,0 +1,12 @@
+['sepal length (cm)', 'sepal width (cm)', 'petal length (cm)', 'petal width (cm)']
+['setosa' 'versicolor' 'virginica']
+Test accuracy (k=5): 0.933
+Best k by cross-validation: 8
+Final test accuracy: 0.933
+New flower is: virginica
+Vote shares: [[0.   0.38 0.62]]
+distance 0.27 -> versicolor
+distance 0.35 -> virginica
+distance 0.44 -> versicolor
+distance 0.46 -> virginica
+distance 0.50 -> virginica

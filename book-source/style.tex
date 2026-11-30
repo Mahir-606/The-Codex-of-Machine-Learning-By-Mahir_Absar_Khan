@@ -1,0 +1,226 @@
+% ================================================================
+%  STYLE FOR "THE CODEX OF MACHINE LEARNING"
+%  Renaissance-notebook look: parchment pages, sepia ink, sanguine red
+% ================================================================
+\usepackage[a4paper,top=2.4cm,bottom=2.3cm,left=2.2cm,right=2.2cm,headsep=0.7cm,footskip=1.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{mathptmx}              % Times-style mathematics
+\usepackage[no-math]{fontspec}
+\setmainfont{Liberation Serif}     % metric-identical to Times New Roman
+\setmonofont{DejaVu Sans Mono}[Scale=0.82]
+\newfontfamily\cinzel{Cinzel}[AutoFakeBold=1.5,Ligatures=TeX]
+\newfontfamily\cinzeldeco{Cinzel Decorative}[Ligatures=TeX]
+\newfontfamily\fell{IM FELL English}[Ligatures=TeX]
+\newfontfamily\fellsc{IM FELL English SC}[Ligatures=TeX]
+\usepackage{microtype}
+\linespread{1.0}                   % single line spacing
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\usepackage[table]{xcolor}
+\definecolor{parchment}{HTML}{FBF5E6}
+\definecolor{ink}{HTML}{2E2116}
+\definecolor{inksoft}{HTML}{6B5A47}
+\definecolor{inkfaint}{HTML}{A8977F}
+\definecolor{sanguine}{HTML}{B03A26}
+\definecolor{sanguinedark}{HTML}{8A2B1B}
+\definecolor{lapis}{HTML}{1F5FA8}
+\definecolor{ochre}{HTML}{B87A14}
+\definecolor{plum}{HTML}{7A3A8C}
+\definecolor{verdigris}{HTML}{2E8540}
+\definecolor{vellum}{HTML}{F3EAD3}
+\definecolor{vellumdark}{HTML}{E8DBBB}
+\pagecolor{parchment}
+\color{ink}
+
+\usepackage{graphicx}
+\graphicspath{{figs/}{out/}}
+\usepackage{booktabs,longtable,tabularx,array,multirow}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=3pt,parsep=0pt}
+\setlist[itemize]{label=\textcolor{sanguine}{\scriptsize$\blacklozenge$}}
+\usepackage{caption}
+\captionsetup{font={small,it},labelfont={bf,color=sanguinedark},labelsep=period,justification=centering}
+\usepackage{float}
+\usepackage{multicol}
+\usepackage{pifont}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes,calc,decorations.pathmorphing,shadows}
+\usepackage{pgfornament}
+\usepackage[most]{tcolorbox}
+\usepackage{eso-pic}
+\usepackage{fancyvrb}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{fancyhdr}
+\usepackage{etoolbox}
+\usepackage{imakeidx}
+\makeindex[intoc,columns=2,title=Index]
+\indexsetup{level=\chapter*,toclevel=chapter,firstpagestyle=plain,othercode=\small}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=sanguinedark,urlcolor=lapis,citecolor=lapis,
+  pdftitle={The Codex of Machine Learning},pdfauthor={Mahir Absar Khan},pdfsubject={Theory, mathematics and projects for sixteen classic machine-learning models},pdfkeywords={machine learning, regression, classification, clustering, neural networks, ensembles},
+  bookmarksnumbered=true,bookmarksdepth=2,bookmarksopen=true,bookmarksopenlevel=1,linktoc=all,pdfstartview=FitH}
+\usepackage{bookmark}
+
+% ---------------- ornaments ----------------
+\newcommand{\orn}[2][0.6cm]{\pgfornament[width=#1,color=sanguine]{#2}}
+\newcommand{\ornrule}{\par\begin{center}\pgfornament[width=5.5cm,color=sanguine!80]{88}\end{center}\par}
+\newcommand{\smallornrule}{\par\begin{center}\pgfornament[width=2.6cm,color=inkfaint]{84}\end{center}\par}
+
+% ---------------- chapter & section styles ----------------
+\titleformat{\part}[display]
+  {\centering\color{ink}}
+  {\pgfornament[width=7cm,color=sanguine]{88}\\[14pt]{\cinzel\Large\color{sanguine}PARS \Roman{part}}}
+  {12pt}
+  {\cinzeldeco\Huge\color{ink}}
+  [{\vspace{10pt}\pgfornament[width=7cm,color=sanguine,symmetry=h]{88}}]
+\titleformat{\chapter}[display]
+  {\color{ink}}
+  {\makebox[\linewidth][l]{\cinzel\large\color{sanguine}CAPITOLO\enspace\thechapter\enspace\leaders\hrule height 0.5pt depth 0pt\hfill\kern0pt}}
+  {8pt}
+  {\cinzeldeco\huge\color{ink}\raggedright}
+  [\vspace{-2pt}{\color{sanguine}\rule{\textwidth}{0.4pt}}]
+\titlespacing*{\chapter}{0pt}{-20pt}{14pt}
+\titleformat{\section}{\cinzel\Large\bfseries\color{sanguinedark}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\cinzel\large\bfseries\color{ink}}{\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}{\fellsc\large\color{sanguinedark}}{}{0em}{}
+\titlespacing*{\section}{0pt}{14pt}{5pt}
+\titlespacing*{\subsection}{0pt}{10pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{7pt}{2pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+
+% ---------------- table of contents look ----------------
+\titlecontents{part}[0pt]{\addvspace{12pt}\cinzel\large\bfseries\color{sanguine}}
+  {Part \thecontentslabel:\enspace}{}{\hfill\contentspage}[\addvspace{3pt}]
+\titlecontents{chapter}[2.6em]{\addvspace{4pt}\cinzel\bfseries\color{ink}}
+  {\contentslabel{2.2em}}{}{\titlerule*[0.6pc]{\textcolor{inkfaint}{.}}\contentspage}
+\titlecontents{section}[5.0em]{\small\color{inksoft}}
+  {\contentslabel{2.4em}}{}{\titlerule*[0.6pc]{\textcolor{inkfaint}{.}}\contentspage}
+% mini table of contents at each chapter opening
+\newcommand{\chaptermap}{%
+  \startcontents[chapters]%
+  \begin{tcolorbox}[enhanced,colback=vellum,colframe=vellumdark,boxrule=0.5pt,arc=2pt,
+     left=8pt,right=8pt,top=4pt,bottom=4pt,fontupper=\small]
+  {\fellsc\color{sanguinedark} In this chapter}\par\vspace{-2pt}
+  \printcontents[chapters]{l}{1}{\setcounter{tocdepth}{1}%
+     \titlecontents{lsection}[2.4em]{\small\color{ink}}{\contentslabel{2.2em}}{}{\titlerule*[0.6pc]{\textcolor{inkfaint}{.}}\contentspage}}
+  \end{tcolorbox}}
+
+% ---------------- headers & footers ----------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\fellsc\small\color{inksoft}\leftmark}
+\fancyhead[R]{\small\hyperref[toc]{\fellsc\color{sanguine}Contents\,\ding{43}}}
+\fancyfoot[C]{\color{sanguine}\pgfornament[width=0.7cm,symmetry=v]{3}\enspace{\color{ink}\cinzel\small\thepage}\enspace\pgfornament[width=0.7cm]{3}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\color{sanguine}\pgfornament[width=0.7cm,symmetry=v]{3}\enspace{\color{ink}\cinzel\small\thepage}\enspace\pgfornament[width=0.7cm]{3}}\fancyhead[R]{\small\hyperref[toc]{\fellsc\color{sanguine}Contents\,\ding{43}}}}
+
+% ---------------- the teaching boxes ----------------
+\tcbset{codexbase/.style={enhanced,breakable,arc=2pt,boxrule=0.6pt,left=8pt,right=8pt,top=5pt,bottom=5pt,
+   fonttitle=\fellsc\large,coltitle=parchment,attach boxed title to top left={xshift=8pt,yshift=-7pt},
+   boxed title style={arc=1pt,boxrule=0pt}}}
+\newtcolorbox{bigidea}[1][The Big Idea]{codexbase,colback=sanguine!5!parchment,colframe=sanguine,
+   title={\ding{72}\enspace #1},boxed title style={colback=sanguine}}
+\newtcolorbox{pictureit}[1][Picture It]{codexbase,colback=lapis!4!parchment,colframe=lapis!80!black,
+   title={\ding{45}\enspace #1},boxed title style={colback=lapis!80!black}}
+\newtcolorbox{memory}[1][Memory Hook]{codexbase,colback=ochre!8!parchment,colframe=ochre,
+   title={\ding{110}\enspace #1},boxed title style={colback=ochre}}
+\newtcolorbox{worked}[1][Worked Example — by Hand]{codexbase,colback=vellum,colframe=inksoft,
+   title={\ding{46}\enspace #1},boxed title style={colback=inksoft}}
+\newtcolorbox{watchout}[1][Watch Out]{codexbase,colback=plum!5!parchment,colframe=plum,
+   title={\ding{55}\enspace #1},boxed title style={colback=plum}}
+\newtcolorbox{remember}[1][Remember — Chapter Summary]{codexbase,colback=verdigris!5!parchment,colframe=verdigris,
+   title={\ding{52}\enspace #1},boxed title style={colback=verdigris}}
+\newtcolorbox{keyformula}[1][Key Formula]{enhanced,breakable,arc=0pt,boxrule=0pt,colback=parchment,
+   borderline north={0.8pt}{0pt}{sanguine},borderline south={0.8pt}{0pt}{sanguine},
+   left=6pt,right=6pt,top=4pt,bottom=4pt,
+   title={#1},fonttitle=\fellsc\normalsize\color{sanguinedark},colbacktitle=parchment,
+   attach boxed title to top center={yshift=-6pt},boxed title style={boxrule=0pt,colback=parchment,arc=0pt}}
+
+% "notebook note" in the margin style (italic Fell)
+\newcommand{\note}[1]{{\fell\itshape\color{inksoft}#1}}
+\newcommand{\term}[1]{\textbf{\color{sanguinedark}#1}}   % new vocabulary word
+\newcommand{\code}[1]{\texttt{\color{lapis!70!black}#1}}
+
+% ---------------- figures ----------------
+\renewcommand{\topfraction}{0.85}\renewcommand{\bottomfraction}{0.6}\renewcommand{\textfraction}{0.1}\renewcommand{\floatpagefraction}{0.8}\setcounter{topnumber}{3}\setcounter{totalnumber}{4}
+\newcommand{\fig}[3][0.82]{\begin{figure}[!htbp]\centering\includegraphics[width=#1\textwidth]{#2}\caption{#3}\end{figure}}
+
+% ---------------- projects ----------------
+\newcommand{\levelbadge}[1]{%
+  \ifstrequal{#1}{Easy}{\tcbox[on line,colback=verdigris,colframe=verdigris,coltext=parchment,arc=2pt,boxsep=1pt,left=4pt,right=4pt,top=1pt,bottom=1pt]{\cinzel\small\bfseries EASY\enspace\ding{72}}}{}%
+  \ifstrequal{#1}{Medium}{\tcbox[on line,colback=ochre,colframe=ochre,coltext=parchment,arc=2pt,boxsep=1pt,left=4pt,right=4pt,top=1pt,bottom=1pt]{\cinzel\small\bfseries MEDIUM\enspace\ding{72}\ding{72}}}{}%
+  \ifstrequal{#1}{Hard}{\tcbox[on line,colback=sanguine,colframe=sanguine,coltext=parchment,arc=2pt,boxsep=1pt,left=4pt,right=4pt,top=1pt,bottom=1pt]{\cinzel\small\bfseries HARD\enspace\ding{72}\ding{72}\ding{72}}}{}}
+% \projectcard{Level}{Title}{Real-life problem}{Data}{You will learn}
+\newcommand{\projectcard}[5]{%
+  \begin{tcolorbox}[enhanced,colback=vellum,colframe=ink,boxrule=0.8pt,arc=3pt,
+    borderline={0.3pt}{2.5pt}{ink!60},left=10pt,right=10pt,top=6pt,bottom=6pt]
+  {\cinzel\Large\bfseries\color{ink}#2}\hfill\levelbadge{#1}\par\vspace{2pt}
+  {\color{sanguine}\rule{\linewidth}{0.4pt}}\par
+  \begin{tabularx}{\linewidth}{@{}>{\fellsc\color{sanguinedark}}l X@{}}
+   The problem & #3\\
+   The data & #4\\
+   You will learn & #5\\
+  \end{tabularx}
+  \end{tcolorbox}}
+
+% code-table macros (filled by the project tool)
+\newlength{\cw}
+\AtBeginDocument{\settowidth{\cw}{\ttfamily\footnotesize x}}
+\newcommand{\ind}[1]{\hspace*{#1\cw}}
+\newcommand{\PYk}[1]{\textcolor{sanguinedark}{\textbf{#1}}}  % keyword
+\newcommand{\PYs}[1]{\textcolor{verdigris!85!black}{#1}}      % string
+\newcommand{\PYn}[1]{\textcolor{plum}{#1}}                    % number
+\newcommand{\PYb}[1]{\textcolor{lapis}{#1}}                   % builtin / function
+\newcommand{\PYc}[1]{\textcolor{inkfaint}{\textit{#1}}}       % comment
+\newcommand{\PYo}[1]{\textcolor{ink}{#1}}                     % operator
+\newcommand{\stephead}[1]{\cellcolor{ink}\textcolor{parchment}{\cinzel\small\bfseries #1}}
+\newenvironment{codetable}{%
+  \footnotesize\renewcommand{\arraystretch}{1.18}%
+  \setlength{\tabcolsep}{4pt}\setlength{\LTpre}{4pt}\setlength{\LTpost}{6pt}%
+  \begin{longtable}{@{}>{\raggedleft\scriptsize}p{0.45cm}>{\raggedright\arraybackslash\ttfamily\footnotesize}p{8.55cm}>{\raggedright\arraybackslash\small}p{6.8cm}@{}}
+  \arrayrulecolor{ink}\toprule
+  \rowcolor{vellumdark}\multicolumn{1}{@{}r}{\scriptsize\#} & {\rmfamily\fellsc\normalsize Code} & {\fellsc\normalsize What this line does}\\ \midrule\endfirsthead
+  \rowcolor{vellumdark}\multicolumn{1}{@{}r}{\scriptsize\#} & {\rmfamily\fellsc\normalsize Code (continued)} & {\fellsc\normalsize What this line does}\\ \midrule\endhead
+  \bottomrule\endfoot}
+ {\end{longtable}}
+
+% program output box
+\newcommand{\progoutput}[1]{%
+  \begin{tcolorbox}[enhanced,breakable,colback=ink!92!black,colframe=ink,arc=2pt,boxrule=0.6pt,
+     left=8pt,right=6pt,top=4pt,bottom=4pt,title={\ding{228}\enspace Output},
+     fonttitle=\fellsc\normalsize,colbacktitle=sanguinedark,coltitle=parchment]
+  \color{parchment!92!black}\VerbatimInput[fontsize=\footnotesize,formatcom=\color{parchment!90!black}]{#1}
+  \end{tcolorbox}}
+
+% table helper
+\newcommand{\thead}[1]{{\fellsc\color{sanguinedark}#1}}
+\rowcolors{1}{}{}
+
+% ---------------- TikZ styles for diagrams ----------------
+\tikzset{
+  box/.style={draw=ink,fill=vellum,rounded corners=2pt,font=\small,align=center,inner sep=5pt,line width=0.6pt},
+  rbox/.style={box,draw=sanguine,fill=sanguine!8!parchment},
+  bbox/.style={box,draw=lapis,fill=lapis!7!parchment},
+  obox/.style={box,draw=ochre,fill=ochre!10!parchment},
+  gbox/.style={box,draw=verdigris,fill=verdigris!8!parchment},
+  arr/.style={-{Stealth[length=6pt]},sanguine,line width=0.9pt},
+  iarr/.style={-{Stealth[length=6pt]},ink,line width=0.7pt},
+  lbl/.style={font=\fell\itshape\small,text=inksoft},
+  neuron/.style={circle,draw=ink,fill=vellum,minimum size=8mm,inner sep=0pt,line width=0.6pt},
+}
+
+% ---------------- symbol legends ("where ...") under formulas ----------------
+\setlength{\multicolsep}{2pt plus 1pt}
+\newcommand{\wherecols}{2}
+\newenvironment{wherelist}[1][2]{%
+  \renewcommand{\wherecols}{#1}%
+  \par\vspace{3pt}{\color{sanguine!45}\hrule height 0.3pt}\vspace{3pt}%
+  \noindent{\fell\itshape\color{sanguinedark}where\,:}\par\nopagebreak\vspace{1pt}%
+  \small\setlength{\columnsep}{14pt}%
+  \ifnum\wherecols>1 \begin{multicols}{\wherecols}\raggedcolumns\fi
+  \begin{description}[font=\normalfont\color{sanguinedark},leftmargin=2.05cm,labelwidth=1.9cm,labelsep=0.15cm,
+     align=right,itemsep=1pt,parsep=0pt,topsep=0pt,partopsep=0pt]}
+ {\end{description}\ifnum\wherecols>1 \end{multicols}\fi\vspace{1pt}}

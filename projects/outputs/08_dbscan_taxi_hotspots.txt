@@ -1,0 +1,9 @@
+eps=0.2 : clusters= 9  noise=503  ARI=0.398
+eps=0.45: clusters= 3  noise=180  ARI=0.823
+eps=1.0 : clusters= 1  noise= 22  ARI=0.003
+ARI DBSCAN : 0.823
+ARI k-Means: 0.365
+Core points: 771
+hotspot 0: 260 pick-ups, centre [1.8 6.1]
+hotspot 1: 341 pick-ups, centre [6.2 2.9]
+hotspot 2: 219 pick-ups, centre [10.5  6.4]

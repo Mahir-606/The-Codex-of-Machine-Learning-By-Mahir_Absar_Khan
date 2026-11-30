@@ -1,0 +1,62 @@
+##STEP Step 1 — Tools
+import numpy as np  #: Arrays and random numbers.
+import pandas as pd  #: Tables.
+import matplotlib.pyplot as plt  #: Charts.
+from sklearn.preprocessing import StandardScaler  #: k-Means uses distances, so we scale.
+from sklearn.cluster import KMeans  #: The k-Means algorithm.
+from sklearn.metrics import silhouette_score  #: Measures how well-separated the clusters are.
+##STEP Step 2 — Create 500 shoppers from a shopping mall
+rng = np.random.default_rng(1)  #: Fixed seed for repeatable results.
+groups = [  #: Five hidden kinds of shopper: (mean income, mean spending score, how many)\dots
+    (25, 20, 90), (25, 80, 80), (55, 50, 150),  #: low income/low spend, low income/high spend, average/average\dots
+    (90, 18, 90), (90, 82, 90)]  #: \dots{}high income/low spend, high income/high spend.
+rows = []  #: Will hold one small table per group.
+for inc, spend, n in groups:  #: For each hidden group\dots
+    rows.append(pd.DataFrame({  #: \dots{}create n shoppers around its centre:
+        "income": rng.normal(inc, 7, n),  #: annual income in \$1000s, spread 7\dots
+        "spending": rng.normal(spend, 7, n)}))  #: \dots{}and a spending score from 1 to 100 given by the mall.
+df = pd.concat(rows, ignore_index=True)  #: Stack the five groups into one table.
+df["spending"] = df["spending"].clip(1, 100)  #: Keep spending scores inside 1–100.
+df["income"] = df["income"].clip(lower=10)  #: No income below \$10k.
+print(df.describe().round(1))  #: Summary statistics: count, mean, std, min, max\dots
+##STEP Step 3 — Scale
+X = StandardScaler().fit_transform(df)  #: Put income and spending on the same footing (mean 0, sd 1).
+##STEP Step 4 — How many clusters? Elbow and silhouette
+ks = range(2, 11)  #: Candidate numbers of clusters.
+inertia, sil = [], []  #: Lists for the two scores.
+for k in ks:  #: For each k\dots
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(X)  #: \dots{}run k-Means 10 times from different starts, keep the best\dots
+    inertia.append(km.inertia_)  #: \dots{}record the inertia (total squared distance to centres)\dots
+    sil.append(silhouette_score(X, km.labels_))  #: \dots{}and the average silhouette.
+best_k = ks[int(np.argmax(sil))]  #: The k with the highest silhouette.
+print("Silhouette:", [round(float(s), 2) for s in sil])  #: Show all silhouette scores.
+print("Best k:", best_k)  #: The winner.
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.5))  #: Two panels.
+ax[0].plot(ks, inertia, "o-"); ax[0].set(title="Elbow", xlabel="k", ylabel="inertia")  #: Left: inertia versus k.
+ax[1].plot(ks, sil, "o-"); ax[1].set(title="Silhouette", xlabel="k", ylabel="score")  #: Right: silhouette versus k.
+#%FIG The elbow bends at k = 5 and the silhouette peaks at k = 5: both point to five customer groups.
+plt.show()  #: Display.
+##STEP Step 5 — Final clustering and profiles
+km = KMeans(n_clusters=best_k, n_init=10, random_state=0).fit(X)  #: Fit the final model.
+df["cluster"] = km.labels_  #: Store each shopper's cluster number in the table.
+profile = df.groupby("cluster").agg(  #: For each cluster compute\dots
+    income=("income", "mean"), spending=("spending", "mean"),  #: \dots{}average income and spending\dots
+    size=("income", "size")).round(1)  #: \dots{}and how many shoppers it has.
+print(profile)  #: Show the customer profiles.
+##STEP Step 6 — Give each segment a business name
+def name(r):  #: A small function that turns averages into a label.
+    inc = "High-income" if r.income > 70 else "Low-income" if r.income < 40 else "Mid-income"  #: Income level\dots
+    sp = "big spenders" if r.spending > 65 else "savers" if r.spending < 35 else "regulars"  #: \dots{}and spending habit.
+    return f"{inc} {sp}"  #: Combine them, e.g. "High-income savers".
+profile["segment"] = profile.apply(name, axis=1)  #: Apply the function to every cluster row.
+print(profile[["segment", "size"]])  #: Print the named segments.
+##STEP Step 7 — Picture the segments
+centres = StandardScaler().fit(df[["income", "spending"]]).inverse_transform(km.cluster_centers_)  #: Convert centres back to income/spending units.
+for c in range(best_k):  #: For every cluster\dots
+    part = df[df.cluster == c]  #: \dots{}select its shoppers\dots
+    plt.scatter(part.income, part.spending, s=12, label=profile.segment[c])  #: \dots{}and plot them with their segment name.
+plt.scatter(*centres.T, marker="X", s=200, c="black", label="centres")  #: Mark the cluster centres.
+plt.xlabel("annual income ($1000s)"); plt.ylabel("spending score")  #: Axis labels.
+plt.legend(fontsize=8); plt.title("Customer segments")  #: Legend and title.
+#%FIG Five clear customer segments found without any labels. A marketing team can now target each group differently.
+plt.show()  #: Display.

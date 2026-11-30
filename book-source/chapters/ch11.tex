@@ -1,0 +1,123 @@
+\chapter{Principal Component Analysis (PCA)}\label{ch:pca}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+PCA finds \textbf{new axes} for your data, pointing in the directions where the data spread out the most. Keeping only the first few axes describes the data with \textbf{fewer numbers} while losing as little information as possible.
+\end{bigidea}
+\begin{pictureit}
+You want to photograph a long boat with a single picture. From the front it looks like a small blob; from the side you see its whole length. The side view keeps the most information. PCA automatically finds the "best camera angle" for data with many dimensions.
+\end{pictureit}
+\fig[1.0]{c11_axes}{Left: PC1 points along the long direction of the cloud, PC2 at a right angle to it. Right: keeping only PC1 squashes every point onto a line; we lose little because the spread across the line was small.}
+
+\subsection*{Why reduce dimensions?}
+\begin{itemize}
+\item \textbf{See} high-dimensional data in 2-D or 3-D.
+\item \textbf{Compress} data (fewer numbers to store and send).
+\item \textbf{Speed up} other models and fight the curse of dimensionality (Chapter~\ref{ch:knn}).
+\item \textbf{Remove noise}: the last components are often just noise.
+\end{itemize}
+
+\section{The ingredients: variance and covariance}
+Variance (Chapter~\ref{ch:math}) measures spread in one feature. \term{Covariance} measures whether two features move together:
+\begin{keyformula}[Covariance and the covariance matrix]
+\[\text{cov}(x, y) = \frac{1}{n-1}\sum_{i=1}^{n}(x_i - \bar x)(y_i - \bar y)\qquad\qquad C = \frac{1}{n-1}X_c^\top X_c\]
+\begin{wherelist}[2]
+  \item[{cov$(x,y)$}] \parbox[t]{\linewidth}{\raggedright covariance of features $x$ and $y$}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright number of examples}
+  \item[{$x_i,\ y_i$}] \parbox[t]{\linewidth}{\raggedright values of example $i$}
+  \item[{$\bar x,\ \bar y$}] \parbox[t]{\linewidth}{\raggedright the two means}
+  \item[{$n-1$}] \parbox[t]{\linewidth}{\raggedright sample correction (divide by $n-1$, not $n$)}
+  \item[{$C$}] \parbox[t]{\linewidth}{\raggedright covariance matrix ($d\times d$)}
+  \item[{$X_c$}] \parbox[t]{\linewidth}{\raggedright centred data matrix (each column minus its mean)}
+  \item[{$^\top$}] \parbox[t]{\linewidth}{\raggedright transpose: rows become columns}
+\end{wherelist}
+\end{keyformula}
+Positive covariance: when one goes up, the other tends to go up (height and weight). Negative: one up, the other down. $C$ collects all variances (on the diagonal) and covariances (off the diagonal); $X_c$ is the data with each column's mean subtracted ("centred").
+
+\section{Eigenvectors: directions that only stretch}
+Multiplying a vector by a matrix usually turns it. But some special directions are only stretched, not turned. These are \term{eigenvectors}, and the stretch factor is the \term{eigenvalue}:
+\begin{keyformula}[Eigen-equation]
+\[C\,\mathbf{v} = \lambda\,\mathbf{v}\]
+\begin{wherelist}[2]
+  \item[{$C$}] \parbox[t]{\linewidth}{\raggedright covariance matrix}
+  \item[{$\mathbf{v}$}] \parbox[t]{\linewidth}{\raggedright eigenvector: a direction that is only stretched}
+  \item[{$\lambda$}] \parbox[t]{\linewidth}{\raggedright eigenvalue: the stretch = variance along $\mathbf{v}$}
+\end{wherelist}
+\end{keyformula}
+For a covariance matrix the magic is: \textbf{the eigenvectors are the principal components, and each eigenvalue equals the variance of the data along that direction.} The biggest eigenvalue gives PC1, the next PC2 (always at a right angle to PC1), and so on.
+\begin{worked}
+After centring, suppose two features have covariance matrix $C = \begin{pmatrix}2 & 1\\ 1 & 2\end{pmatrix}$.\\[2pt]
+Try $\mathbf{v}_1 = (1, 1)$: $C\mathbf{v}_1 = (2+1,\ 1+2) = (3, 3) = 3\,\mathbf{v}_1$. So $\lambda_1 = 3$.\\
+Try $\mathbf{v}_2 = (1, -1)$: $C\mathbf{v}_2 = (2-1,\ 1-2) = (1, -1) = 1\,\mathbf{v}_2$. So $\lambda_2 = 1$.\\[2pt]
+Total variance $= 2 + 2 = 4 = \lambda_1 + \lambda_2$. PC1 (direction $(1,1)/\sqrt2$) explains $3/4 = 75\%$ of the spread; PC2 explains $25\%$.\\
+Projecting the centred point $(2, 1)$ onto PC1: $z_1 = \frac{2 + 1}{\sqrt2} = 2.12$. One number now stands in for two.
+\end{worked}
+
+\section{PCA step by step}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item \textbf{Centre} the data (subtract each feature's mean). Usually also \textbf{scale} (divide by standard deviation), so that features in big units do not dominate.
+\item Compute the \textbf{covariance matrix} $C$.
+\item Find its \textbf{eigenvectors and eigenvalues}.
+\item \textbf{Sort} them from largest to smallest eigenvalue and keep the top $k$ eigenvectors as columns of a matrix $W_k$.
+\item \textbf{Project}: the new $k$-number description of the data is
+\end{enumerate}
+\begin{keyformula}[Projection and reconstruction]
+\[Z = X_c\,W_k\qquad\qquad \hat X = Z\,W_k^\top + \text{mean}\]
+\begin{wherelist}[2]
+  \item[{$Z$}] \parbox[t]{\linewidth}{\raggedright compressed data ($n\times k$)}
+  \item[{$X_c$}] \parbox[t]{\linewidth}{\raggedright centred data ($n\times d$)}
+  \item[{$W_k$}] \parbox[t]{\linewidth}{\raggedright top $k$ eigenvectors as columns ($d\times k$)}
+  \item[{$W_k^\top$}] \parbox[t]{\linewidth}{\raggedright its transpose}
+  \item[{$\hat X$}] \parbox[t]{\linewidth}{\raggedright rebuilt (approximate) data}
+  \item[{mean}] \parbox[t]{\linewidth}{\raggedright the feature means, added back}
+  \item[{$k$}] \parbox[t]{\linewidth}{\raggedright number of components kept}
+\end{wherelist}
+\end{keyformula}
+The second formula rebuilds an approximation of the original data from the compressed version. In practice libraries compute the same answer with the \term{singular value decomposition} (SVD), which is faster and more accurate.
+\begin{memory}
+\textbf{"Centre, Covariance, Eigen, Sort, Squash."}
+\end{memory}
+
+\section{How many components? Explained variance}
+\begin{keyformula}[Explained variance ratio of component $j$]
+\[\text{EVR}_j = \frac{\lambda_j}{\lambda_1 + \lambda_2 + \dots + \lambda_d}\]
+\begin{wherelist}[2]
+  \item[{EVR$_j$}] \parbox[t]{\linewidth}{\raggedright explained variance ratio of component $j$}
+  \item[{$\lambda_j$}] \parbox[t]{\linewidth}{\raggedright eigenvalue (variance) of component $j$}
+  \item[{$\lambda_1,\dots,\lambda_d$}] \parbox[t]{\linewidth}{\raggedright all eigenvalues}
+  \item[{$d$}] \parbox[t]{\linewidth}{\raggedright number of original features}
+\end{wherelist}
+\end{keyformula}
+Add the ratios one by one (the cumulative sum) and stop when you have kept enough, often 90–95\% of the variance. A bar chart of the ratios is called a \term{scree plot}; an elbow in it is another hint.
+
+\begin{watchout}
+\begin{itemize}
+\item PCA only finds \emph{straight} directions. Curved structure needs other tools (Kernel PCA; for pictures, t-SNE or UMAP).
+\item New components are mixtures of original features, so they are harder to explain ("PC1 = 0.6 size + 0.5 rooms $-$ 0.2 age").
+\item Big variance is not always what matters for your prediction task. PCA never looks at the labels.
+\item Fit PCA on training data only, then transform the test data (no leakage).
+\end{itemize}
+\end{watchout}
+
+\begin{remember}
+\begin{itemize}
+\item PCA rotates data onto new axes of maximum variance (principal components) and keeps the top $k$.
+\item Components = eigenvectors of the covariance matrix; eigenvalues = variance along them.
+\item Steps: centre/scale, covariance, eigen-decomposition, sort, project $Z = X_cW_k$.
+\item Choose $k$ by cumulative explained variance (e.g. 95\%).
+\end{itemize}
+\end{remember}
+
+\section{Project 9: Squeezing Handwriting}
+\projectcard{Medium}{Squeezing Handwriting}{Images contain lots of numbers. Can we describe handwritten digits with far fewer numbers, see their structure, and still recognise them?}{The 1\,797 handwritten digits from Project 6 (64 pixels each).}{Projecting to 2-D for visualisation; cumulative explained variance; compressing and reconstructing images; using PCA before a classifier.}
+\input{gen/p09_pca_code}
+\progoutput{out/p09_pca.txt}
+\input{gen/p09_pca_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item Just 2 of 64 components keep 28.5\% of the variance, yet the 2-D map already shows clear "islands" of 0s, 4s, 6s and so on, found without labels.
+\item 29 components keep 95\% of the information: we can store each image with less than half the numbers.
+\item Rebuilt images become readable with about 10 components and nearly perfect with 29.
+\item A classifier trained on only 20 components reaches 94\% accuracy, against 96.7\% with all 64. That trade of a little accuracy for a lot less data is often worth it on big problems.
+\end{itemize}

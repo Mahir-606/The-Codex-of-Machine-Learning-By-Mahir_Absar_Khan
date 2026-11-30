@@ -1,0 +1,50 @@
+##STEP Step 1 — Tools
+import numpy as np  #: NumPy for arrays.
+import matplotlib.pyplot as plt  #: For charts.
+from sklearn.datasets import load_iris  #: The famous Iris flower dataset (150 flowers, 3 species).
+from sklearn.model_selection import train_test_split, cross_val_score  #: Splitting data, and scoring with cross-validation.
+from sklearn.preprocessing import StandardScaler  #: Puts all measurements on the same scale (very important for k-NN).
+from sklearn.neighbors import KNeighborsClassifier  #: The k-nearest-neighbours classifier.
+from sklearn.pipeline import make_pipeline  #: Glues scaling + model into one object, so scaling is always done correctly.
+##STEP Step 2 — Load the flowers
+iris = load_iris()  #: Load the data.
+X, y = iris.data, iris.target  #: 4 measurements per flower (sepal length/width, petal length/width, in cm) and the species 0/1/2.
+print(iris.feature_names)  #: Show the names of the 4 measurements.
+print(iris.target_names)  #: Show the 3 species names.
+X_tr, X_te, y_tr, y_te = train_test_split(  #: Keep 30\% of the flowers hidden for the final test\dots
+    X, y, test_size=0.3, stratify=y, random_state=1)  #: \dots{}with equal species mix and a fixed seed.
+##STEP Step 3 — A first model with k = 5
+knn = make_pipeline(StandardScaler(),  #: Step 1 of the pipeline: scale the features\dots
+                    KNeighborsClassifier(n_neighbors=5))  #: \dots{}step 2: k-NN that looks at the 5 nearest flowers.
+knn.fit(X_tr, y_tr)  #: "Training" k-NN just stores the training flowers (it is a lazy learner).
+print("Test accuracy (k=5):", round(knn.score(X_te, y_te), 3))  #: Fraction of hidden flowers classified correctly.
+##STEP Step 4 — Choosing k with cross-validation
+ks = range(1, 31)  #: We will try k = 1, 2, \dots, 30.
+scores = []  #: To collect one score per k.
+for k in ks:  #: For every candidate k\dots
+    m = make_pipeline(StandardScaler(), KNeighborsClassifier(k))  #: \dots{}build a fresh pipeline\dots
+    cv = cross_val_score(m, X_tr, y_tr, cv=5)  #: \dots{}5-fold cross-validation: 5 mini-exams using the training data only\dots
+    scores.append(cv.mean())  #: \dots{}and keep the average score.
+best_k = ks[int(np.argmax(scores))]  #: The k with the highest average score (first one if tied).
+print("Best k by cross-validation:", best_k)  #: Report it.
+plt.plot(ks, scores, marker="o")  #: Draw score versus k.
+plt.xlabel("k (number of neighbours)")  #: Label the x-axis.
+plt.ylabel("cross-validated accuracy")  #: Label the y-axis.
+plt.title("Choosing k")  #: Title.
+#%FIG Cross-validated accuracy for k = 1 to 30. Very small k is jumpy; very large k starts to blur the species together.
+plt.show()  #: Display the chart.
+##STEP Step 5 — Final model and a brand-new flower
+final = make_pipeline(StandardScaler(),  #: Rebuild the model\dots
+                      KNeighborsClassifier(best_k))  #: \dots{}with the best k.
+final.fit(X_tr, y_tr)  #: Store the training flowers again.
+print("Final test accuracy:", round(final.score(X_te, y_te), 3))  #: Grade it once on the hidden test set.
+new_flower = [[6.3, 2.6, 4.9, 1.6]]  #: Measurements of a flower we found in a garden (cm).
+pred = final.predict(new_flower)[0]  #: Ask for its species.
+print("New flower is:", iris.target_names[pred])  #: Translate 0/1/2 into a name.
+print("Vote shares:", final.predict_proba(new_flower).round(2))  #: Share of neighbours voting for each species.
+##STEP Step 6 — Who were the neighbours?
+scaler = final.named_steps["standardscaler"]  #: Get the fitted scaler out of the pipeline.
+model = final.named_steps["kneighborsclassifier"]  #: Get the fitted k-NN out of the pipeline.
+dist, idx = model.kneighbors(scaler.transform(new_flower))  #: Distances to, and positions of, the k nearest training flowers.
+for d, i in zip(dist[0][:5], idx[0][:5]):  #: For the 5 closest\dots
+    print(f"distance {d:.2f} -> {iris.target_names[y_tr[i]]}")  #: \dots{}print how far away it is and its species.

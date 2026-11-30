@@ -1,0 +1,46 @@
+##STEP Step 1 — Tools
+import numpy as np  #: NumPy for arrays and random numbers.
+import pandas as pd  #: pandas for tables with named columns.
+import matplotlib.pyplot as plt  #: For drawing the tree.
+from sklearn.model_selection import train_test_split  #: Train/test splitting.
+from sklearn.tree import DecisionTreeClassifier, plot_tree, export_text  #: The tree model, a tree-drawing helper and a text printer.
+##STEP Step 2 — Create 600 loan applications
+rng = np.random.default_rng(0)  #: Random generator with a fixed seed.
+n = 600  #: Number of applicants.
+df = pd.DataFrame({  #: Build a table with four columns\dots
+    "income": rng.normal(55, 18, n).clip(15, 150).round(),  #: Yearly income in \$1000s (average 55).
+    "credit_score": rng.normal(650, 70, n).clip(350, 850).round(),  #: Credit score: higher = better repayment history.
+    "debt_ratio": rng.uniform(0, 0.8, n).round(2),  #: Share of income already used to repay other debts.
+    "years_employed": rng.integers(0, 25, n)})  #: Years in the current job.
+good = ((df.credit_score > 620) & (df.debt_ratio < 0.45)) | (df.income > 95)  #: The bank's hidden rule: good credit and low debt, OR very high income.
+flip = rng.random(n) < 0.08  #: 8\% of decisions are "noisy" (human judgement, special cases).
+df["approved"] = np.where(flip, ~good, good).astype(int)  #: Final label: the rule, with 8\% of answers flipped.
+print(df.head())  #: Show the first five applicants.
+print("Approval rate:", df.approved.mean().round(2))  #: Share of approved applications.
+##STEP Step 3 — Split
+X = df.drop(columns="approved")  #: Features: every column except the answer.
+y = df["approved"]  #: Target: approved (1) or rejected (0).
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=0)  #: 75\% to learn from, 25\% to test.
+##STEP Step 4 — An unlimited tree versus a pruned tree
+deep = DecisionTreeClassifier(random_state=0).fit(X_tr, y_tr)  #: No limits: keeps splitting until every leaf is pure.
+small = DecisionTreeClassifier(max_depth=3, random_state=0).fit(X_tr, y_tr)  #: Pruned in advance: at most 3 questions deep.
+for name, t in [("unlimited", deep), ("depth 3", small)]:  #: Compare the two trees\dots
+    print(f"{name:>9}: leaves={t.get_n_leaves():3d}  "  #: \dots{}number of leaves\dots
+          f"train={t.score(X_tr, y_tr):.3f}  test={t.score(X_te, y_te):.3f}")  #: \dots{}and accuracy on training vs test data.
+##STEP Step 5 — Read the rules like a flowchart
+print(export_text(small, feature_names=list(X.columns)))  #: Print the small tree as nested if/else rules.
+##STEP Step 6 — Which features matter?
+imp = pd.Series(small.feature_importances_, index=X.columns)  #: Importance = how much each feature reduced impurity in total.
+print(imp.sort_values(ascending=False).round(3))  #: Most useful features first.
+##STEP Step 7 — Decide on a new applicant
+new = pd.DataFrame([{"income": 48, "credit_score": 700,  #: A new applicant: modest income, good credit\dots
+                     "debt_ratio": 0.30, "years_employed": 4}])  #: \dots{}low debt, 4 years in the job.
+print("Decision:", "APPROVE" if small.predict(new)[0] else "REJECT")  #: Follow the tree from root to leaf.
+print("P(approve):", small.predict_proba(new)[0, 1].round(2))  #: Share of approved training applicants in that leaf.
+##STEP Step 8 — Draw the tree
+plt.figure(figsize=(13, 6))  #: A wide canvas, because trees spread sideways.
+plot_tree(small, feature_names=X.columns,  #: Draw every node with its question\dots
+          class_names=["reject", "approve"], filled=True,  #: \dots{}its majority class and a colour by class\dots
+          rounded=True, fontsize=8, impurity=True)  #: \dots{}rounded boxes, small font and the Gini value.
+#%FIG The depth-3 tree. Each box shows its question, the Gini impurity, how many training applicants reached it, the class counts [reject, approve] and the majority decision.
+plt.show()  #: Display it.

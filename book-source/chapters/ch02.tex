@@ -1,0 +1,258 @@
+\chapter{The Mathematician's Toolkit}\label{ch:math}
+\chaptermap
+
+\note{You need only a few tools to understand every model in this book. Here they are, one at a time, each with a small example you can check with a pencil.}
+
+\section{Functions and straight lines}
+A \term{function} is a little machine: you put a number in, it gives a number out. We write $f(x)$, said "f of x". For example $f(x) = 2x + 1$ turns $3$ into $7$.
+
+The most important function in ML is the straight line:
+\begin{keyformula}[The straight line]
+\[ y = m\,x + c \qquad\text{(in ML we write } \hat y = w\,x + b\text{)}\]
+\begin{wherelist}[2]
+  \item[{$y$}] \parbox[t]{\linewidth}{\raggedright output: the value on the vertical axis}
+  \item[{$x$}] \parbox[t]{\linewidth}{\raggedright input: the value on the horizontal axis}
+  \item[{$m$}] \parbox[t]{\linewidth}{\raggedright slope (how steep the line is)}
+  \item[{$c$}] \parbox[t]{\linewidth}{\raggedright intercept (where the line crosses the $y$-axis)}
+  \item[{$\hat y$}] \parbox[t]{\linewidth}{\raggedright predicted output (``y-hat'')}
+  \item[{$w$}] \parbox[t]{\linewidth}{\raggedright weight — the ML name for the slope}
+  \item[{$b$}] \parbox[t]{\linewidth}{\raggedright bias — the ML name for the intercept}
+\end{wherelist}
+\end{keyformula}
+\begin{itemize}
+\item $m$ (or $w$, the \term{weight}) is the \term{slope}: how much $y$ goes up when $x$ goes up by 1.
+\item $c$ (or $b$, the \term{bias} or \term{intercept}) is where the line crosses the $y$-axis.
+\end{itemize}
+\fig[0.6]{c2_line}{Slope = rise ÷ run. Here every step of 2 to the right climbs 1 upward, so the slope is 0.5.}
+
+\section{Vectors, matrices and the dot product}
+A \term{vector} is just an ordered list of numbers. One house with size 120, 3 bedrooms and age 10 is the vector $\mathbf{x} = [120,\ 3,\ 10]$.
+
+A \term{matrix} is a table of numbers: many vectors stacked as rows. A dataset with $n$ houses and $d$ features is an $n \times d$ matrix, usually called $X$.
+
+The \term{dot product} multiplies two vectors position by position and adds the results:
+\begin{keyformula}[Dot product]
+\[\mathbf{w}\cdot\mathbf{x} = w_1x_1 + w_2x_2 + \dots + w_dx_d = \sum_{j=1}^{d} w_j x_j\]
+\begin{wherelist}[2]
+  \item[{$\mathbf{w}$}] \parbox[t]{\linewidth}{\raggedright vector (list) of weights $[w_1,\dots,w_d]$; bold = vector}
+  \item[{$\mathbf{x}$}] \parbox[t]{\linewidth}{\raggedright vector of one example's feature values}
+  \item[{$w_j,\ x_j$}] \parbox[t]{\linewidth}{\raggedright the $j$-th weight and the $j$-th feature}
+  \item[{$d$}] \parbox[t]{\linewidth}{\raggedright number of features}
+  \item[{$\cdot$}] \parbox[t]{\linewidth}{\raggedright dot product: multiply pairs, then add}
+  \item[{$\sum_{j=1}^{d}$}] \parbox[t]{\linewidth}{\raggedright add up the terms for $j = 1, 2, \dots, d$}
+  \item[{$\dots$}] \parbox[t]{\linewidth}{\raggedright ``and so on'' up to the last term}
+\end{wherelist}
+\end{keyformula}
+\begin{worked}
+Weights $\mathbf{w} = [2,\ 10,\ -1]$ and house $\mathbf{x} = [120,\ 3,\ 10]$.\\
+$\mathbf{w}\cdot\mathbf{x} = 2(120) + 10(3) + (-1)(10) = 240 + 30 - 10 = 260$.\\
+That is exactly how a linear model turns many features into one prediction.
+\end{worked}
+Multiplying a matrix by a vector, $X\mathbf{w}$, simply does one dot product per row, so it predicts every house at once. $X^\top$ ("X transpose") means the table flipped so rows become columns.
+
+\subsection*{The summation sign $\Sigma$}
+$\Sigma$ (capital Greek "sigma") means "add them all up".
+\[\sum_{i=1}^{4} i^2 = 1^2 + 2^2 + 3^2 + 4^2 = 30\]
+\begin{wherelist}[2]
+  \item[{$i$}] \parbox[t]{\linewidth}{\raggedright the counter}
+  \item[{$i=1$}] \parbox[t]{\linewidth}{\raggedright where the counter starts}
+  \item[{$4$}] \parbox[t]{\linewidth}{\raggedright where it stops}
+  \item[{$i^2$}] \parbox[t]{\linewidth}{\raggedright the term added each time}
+\end{wherelist}
+
+Read it as: "for $i$ from 1 to 4, add up $i^2$". You will see $\sum_{i=1}^{n}$ everywhere: "add this up over all $n$ examples".
+
+\section{Describing data: mean, variance, standard deviation}
+\begin{keyformula}[Centre and spread]
+\[\text{mean } \mu = \frac{1}{n}\sum_{i=1}^{n} x_i \qquad \text{variance } \sigma^2 = \frac{1}{n}\sum_{i=1}^{n}(x_i-\mu)^2 \qquad \text{std. dev. } \sigma = \sqrt{\sigma^2}\]
+\begin{wherelist}[2]
+  \item[{$\mu$}] \parbox[t]{\linewidth}{\raggedright mean (average)}
+  \item[{$\sigma^2$}] \parbox[t]{\linewidth}{\raggedright variance: average squared distance from the mean}
+  \item[{$\sigma$}] \parbox[t]{\linewidth}{\raggedright standard deviation: typical distance from the mean}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright number of values}
+  \item[{$x_i$}] \parbox[t]{\linewidth}{\raggedright the $i$-th value}
+  \item[{$\sum_{i=1}^{n}$}] \parbox[t]{\linewidth}{\raggedright add up over all $n$ values}
+  \item[{$\sqrt{\ }$}] \parbox[t]{\linewidth}{\raggedright square root}
+\end{wherelist}
+\end{keyformula}
+\begin{worked}
+Test scores: 4, 6, 8, 10, 12.\quad Mean $\mu = 40/5 = 8$.\\
+Distances from the mean: $-4, -2, 0, 2, 4$; squared: $16, 4, 0, 4, 16$; average: $40/5 = 8$. So $\sigma^2 = 8$ and $\sigma = \sqrt 8 \approx 2.83$.\\
+The standard deviation is the "typical distance from the average".
+\end{worked}
+Many natural measurements (heights, errors, exam marks) follow the \term{normal distribution}, the famous bell curve.
+\fig[0.68]{c2_normal}{About 68\% of values lie within one standard deviation of the mean and about 95\% within two.}
+
+\section{Probability in five minutes}
+A \term{probability} is a number from 0 (impossible) to 1 (certain). $P(\text{rain}) = 0.3$ means "30\% chance of rain".
+\begin{itemize}
+\item \textbf{Complement}: $P(\text{not } A) = 1 - P(A)$.
+\item \textbf{Independent events} multiply: $P(A \text{ and } B) = P(A)\,P(B)$. Two coin heads: $0.5\times0.5 = 0.25$.
+\item \term{Conditional probability} $P(A\mid B)$ means "probability of $A$ \emph{given that} $B$ happened":
+\[P(A\mid B) = \frac{P(A \text{ and } B)}{P(B)}\]
+\begin{wherelist}[2]
+  \item[{$A,\ B$}] \parbox[t]{\linewidth}{\raggedright two events}
+  \item[{$P(A\mid B)$}] \parbox[t]{\linewidth}{\raggedright probability of $A$ given that $B$ happened}
+  \item[{$P(A\text{ and }B)$}] \parbox[t]{\linewidth}{\raggedright probability that both happen}
+  \item[{$P(B)$}] \parbox[t]{\linewidth}{\raggedright probability of $B$}
+\end{wherelist}
+
+\end{itemize}
+\begin{worked}
+In a class of 30, 12 students play football, and 8 of those 12 also play chess. Given that a student plays football, the chance they play chess is $P(\text{chess}\mid\text{football}) = 8/12 \approx 0.67$.
+\end{worked}
+These ideas power Naive Bayes (Chapter~\ref{ch:nb}) and the outputs of logistic regression and neural networks.
+
+\section{The exponential and the logarithm}
+The number $e \approx 2.718$ appears naturally in growth. The \term{exponential} $e^x$ is always positive. The \term{natural logarithm} $\ln x$ is its "undo button": $\ln(e^x) = x$.
+\fig[0.92]{c2_explog}{Left: $e^x$ grows very fast. Right: $\ln x$ is only defined for positive $x$ and dives to $-\infty$ as $x$ approaches 0.}
+Three rules to remember:
+\[\ln(ab) = \ln a + \ln b \qquad \ln\!\left(\tfrac{a}{b}\right) = \ln a - \ln b \qquad \ln(a^k) = k\ln a\]
+\begin{wherelist}[2]
+  \item[{$a,\ b$}] \parbox[t]{\linewidth}{\raggedright any positive numbers}
+  \item[{$k$}] \parbox[t]{\linewidth}{\raggedright any number (a power)}
+  \item[{$\ln$}] \parbox[t]{\linewidth}{\raggedright natural logarithm (base $e$)}
+\end{wherelist}
+
+Why ML loves logs: multiplying many small probabilities (like $0.01\times0.02\times\dots$) gives numbers too tiny for a computer. Taking logs turns the multiplication into an \emph{addition}, which is safe. You will see this in log-loss (Chapter~\ref{ch:logreg}) and Naive Bayes.
+
+\section{Derivatives: the slope of a curve}
+For a straight line the slope is the same everywhere. For a curve it changes. The \term{derivative} $f'(x)$ (also written $\frac{df}{dx}$) tells us the slope at each point: how fast $f$ changes when we nudge $x$ a tiny bit.
+\fig[0.66]{c2_tangent}{At $x=-2$ the curve goes down (slope $-4$), at $x=0$ it is flat (slope $0$), at $x=1.5$ it goes up (slope $3$).}
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+\thead{Rule} & \thead{Function} & \thead{Derivative}\\\midrule
+Constant & $c$ & $0$\\
+Power rule & $x^n$ & $n\,x^{n-1}$ \quad(e.g. $x^2 \to 2x$)\\
+Exponential & $e^x$ & $e^x$\\
+Logarithm & $\ln x$ & $1/x$\\
+\textbf{Chain rule} & $f(g(x))$ & $f'(g(x))\cdot g'(x)$\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{wherelist}[2]
+  \item[{$c$}] \parbox[t]{\linewidth}{\raggedright a constant number}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright the power}
+  \item[{$f,\ g$}] \parbox[t]{\linewidth}{\raggedright two functions}
+  \item[{$f'$}] \parbox[t]{\linewidth}{\raggedright derivative (slope) of $f$}
+  \item[{$f(g(x))$}] \parbox[t]{\linewidth}{\raggedright ``$f$ applied to $g(x)$'' — a function inside a function}
+\end{wherelist}
+
+The \term{chain rule} says: to differentiate a "function inside a function", multiply the slopes of each layer. Example: $(3x+1)^2$ has derivative $2(3x+1)\cdot 3$. The chain rule is the whole secret of how neural networks learn (Chapter~\ref{ch:ann}).
+
+\term{Partial derivatives}: when a function has several inputs, like $J(w,b)$, the partial derivative $\frac{\partial J}{\partial w}$ is the slope when we change only $w$ and keep $b$ frozen. The list of all partial derivatives is called the \term{gradient}, written $\nabla J$. The gradient points in the direction of steepest climb.
+
+\section{Gradient descent: walking downhill in the fog}
+\begin{pictureit}
+You are on a foggy mountain and want to reach the lowest valley. You can't see far, but you can feel the slope under your feet. So you take a step in the downhill direction, feel again, step again\dots{} until the ground is flat.
+\end{pictureit}
+In ML, the "mountain" is the \term{cost function} $J$: a number that measures how wrong the model is. The position is the model's weights. \term{Gradient descent} repeats:
+\begin{keyformula}[Gradient descent update rule]
+\[w_{\text{new}} = w_{\text{old}} - \alpha\,\frac{\partial J}{\partial w}\]
+\begin{wherelist}[2]
+  \item[{$w_{\text{old}}$}] \parbox[t]{\linewidth}{\raggedright the weight before this step}
+  \item[{$w_{\text{new}}$}] \parbox[t]{\linewidth}{\raggedright the weight after one downhill step}
+  \item[{$\alpha$}] \parbox[t]{\linewidth}{\raggedright learning rate (``alpha''): the step size}
+  \item[{$J$}] \parbox[t]{\linewidth}{\raggedright the cost function (how wrong the model is)}
+  \item[{$\frac{\partial J}{\partial w}$}] \parbox[t]{\linewidth}{\raggedright slope of $J$ when only $w$ changes (partial derivative)}
+  \item[{$\partial$}] \parbox[t]{\linewidth}{\raggedright ``partial'': other inputs are held fixed}
+\end{wherelist}
+\end{keyformula}
+\begin{itemize}
+\item $\frac{\partial J}{\partial w}$ is the slope. If it is positive (uphill to the right), we move left, and vice versa. The minus sign makes us go \emph{down}.
+\item $\alpha$ (alpha) is the \term{learning rate}: the size of each step.
+\end{itemize}
+\fig[1.0]{c2_gd}{The same valley with three learning rates. The star is the minimum.}
+\begin{worked}
+Cost $J(w) = (w-3)^2$, slope $J'(w) = 2(w-3)$. Start at $w = 0$, $\alpha = 0.25$.\\
+Step 1: slope $= 2(0-3) = -6$, so $w = 0 - 0.25(-6) = 1.5$.\\
+Step 2: slope $= 2(1.5-3) = -3$, so $w = 1.5 + 0.75 = 2.25$.\\
+Step 3: slope $= -1.5$, so $w = 2.625$. We are closing in on the minimum at $w = 3$, and the steps get smaller as the ground flattens.
+\end{worked}
+\textbf{Three flavours}: \emph{batch} gradient descent uses all data for each step; \emph{stochastic} (SGD) uses one example at a time (noisy but fast); \emph{mini-batch} uses small groups (e.g. 32 examples) — the usual choice for neural networks.
+\begin{memory}
+\textbf{"Feel the slope, step the other way, a little at a time."}
+\end{memory}
+
+\section{Measuring distance}
+Several models (k-NN, k-Means, DBSCAN, SVM) need to know how "far apart" two examples are.
+\begin{keyformula}[Distances between points $\mathbf{a}$ and $\mathbf{b}$]
+\[\text{Euclidean: } \sqrt{\sum_j (a_j-b_j)^2}\qquad\qquad \text{Manhattan: } \sum_j |a_j-b_j|\]
+\begin{wherelist}[2]
+  \item[{$\mathbf{a},\mathbf{b}$}] \parbox[t]{\linewidth}{\raggedright the two points (vectors of features)}
+  \item[{$a_j,\ b_j$}] \parbox[t]{\linewidth}{\raggedright their values for feature $j$}
+  \item[{$\sum_j$}] \parbox[t]{\linewidth}{\raggedright add up over all features}
+  \item[{$|\cdot|$}] \parbox[t]{\linewidth}{\raggedright absolute value: drop any minus sign}
+  \item[{$\sqrt{\ }$}] \parbox[t]{\linewidth}{\raggedright square root}
+\end{wherelist}
+\end{keyformula}
+\fig[0.5]{c2_dist}{Euclidean distance is "as the crow flies". Manhattan distance is "along the city streets".}
+
+\section{How do we grade a model?}
+\subsection*{Regression metrics (predicting numbers)}
+For true values $y_i$ and predictions $\hat y_i$:
+\begin{center}\small
+\begin{tabular}{llp{7.2cm}}\toprule
+\thead{Metric} & \thead{Formula} & \thead{Meaning}\\\midrule
+MAE & $\frac1n\sum|y_i-\hat y_i|$ & Average size of a mistake.\\
+MSE & $\frac1n\sum(y_i-\hat y_i)^2$ & Squares punish big mistakes more.\\
+RMSE & $\sqrt{\text{MSE}}$ & Like MSE but in the original units.\\
+$R^2$ & $1 - \frac{\sum(y_i-\hat y_i)^2}{\sum(y_i-\bar y)^2}$ & Share of variation explained: 1 = perfect, 0 = no better than always guessing the mean.\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{wherelist}[2]
+  \item[{$y_i$}] \parbox[t]{\linewidth}{\raggedright true value of example $i$}
+  \item[{$\hat y_i$}] \parbox[t]{\linewidth}{\raggedright predicted value of example $i$}
+  \item[{$\bar y$}] \parbox[t]{\linewidth}{\raggedright mean of the true values}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright number of examples}
+  \item[{$|\cdot|$}] \parbox[t]{\linewidth}{\raggedright absolute value}
+\end{wherelist}
+
+\subsection*{Classification metrics (predicting categories)}
+Suppose a test for a disease. Each prediction falls in one of four boxes of the \term{confusion matrix}:
+\begin{center}
+\begin{tikzpicture}[cell/.style={minimum width=36mm,minimum height=11mm,draw=ink,align=center,font=\small}]
+\node[cell,fill=verdigris!15] (tp) at (0,0) {\textbf{True Positive (TP)}\\sick, predicted sick};
+\node[cell,fill=sanguine!12] (fn) at (3.6,0) {\textbf{False Negative (FN)}\\sick, predicted healthy};
+\node[cell,fill=sanguine!12] (fp) at (0,-1.1) {\textbf{False Positive (FP)}\\healthy, predicted sick};
+\node[cell,fill=verdigris!15] (tn) at (3.6,-1.1) {\textbf{True Negative (TN)}\\healthy, predicted healthy};
+\node[lbl,above=1mm of tp] {predicted: sick}; \node[lbl,above=1mm of fn] {predicted: healthy};
+\node[lbl,left=1mm of tp] {actually sick}; \node[lbl,left=1mm of fp] {actually healthy};
+\end{tikzpicture}
+\end{center}
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+\thead{Metric} & \thead{Formula} & \thead{Question it answers}\\\midrule
+Accuracy & $\frac{TP+TN}{TP+TN+FP+FN}$ & What fraction did we get right overall?\\
+Precision & $\frac{TP}{TP+FP}$ & When we say "sick", how often are we right?\\
+Recall (sensitivity) & $\frac{TP}{TP+FN}$ & Of all sick people, how many did we catch?\\
+F1 score & $2\cdot\frac{\text{precision}\cdot\text{recall}}{\text{precision}+\text{recall}}$ & A single balance of precision and recall.\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{wherelist}[2]
+  \item[{TP}] \parbox[t]{\linewidth}{\raggedright true positives: positives correctly flagged}
+  \item[{TN}] \parbox[t]{\linewidth}{\raggedright true negatives: negatives correctly cleared}
+  \item[{FP}] \parbox[t]{\linewidth}{\raggedright false positives: false alarms}
+  \item[{FN}] \parbox[t]{\linewidth}{\raggedright false negatives: missed positives}
+\end{wherelist}
+
+\begin{worked}
+100 patients, 10 truly sick. The model flags 12 people; 8 of them are truly sick. So TP $=8$, FP $=4$, FN $=2$, TN $=86$.\\
+Accuracy $=94/100 = 0.94$. Precision $=8/12 = 0.67$. Recall $=8/10 = 0.80$. F1 $= 2(0.67)(0.8)/(1.47) \approx 0.73$.
+\end{worked}
+\begin{watchout}
+Accuracy can lie when one class is rare. If only 1\% of emails are fraud, a model that always says "not fraud" is 99\% accurate and completely useless. Look at precision and recall too.
+\end{watchout}
+\begin{memory}
+\textbf{Precision = "Pure"} (are my alarms pure?). \textbf{Recall = "Rescue"} (how many did I rescue?).
+\end{memory}
+
+\begin{remember}
+\begin{itemize}
+\item A line is $\hat y = wx + b$; many features use a dot product $\mathbf{w}\cdot\mathbf{x}+b$.
+\item Mean = centre, standard deviation = typical spread.
+\item Conditional probability $P(A\mid B)$ = chance of $A$ when we know $B$.
+\item Logs turn products into sums; $\ln$ of a tiny number is very negative.
+\item Derivative = slope. Gradient descent: $w \leftarrow w - \alpha\,\partial J/\partial w$.
+\item Grade regression with MAE/MSE/RMSE/$R^2$; classification with accuracy, precision, recall, F1.
+\end{itemize}
+\end{remember}

@@ -1,0 +1,105 @@
+\chapter{Stacking}\label{ch:stack}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+\textbf{Stacking} trains several different models (the \textbf{base} or level-0 models) and then a \textbf{meta-model} (level-1) whose inputs are the base models' predictions. The meta-model learns \emph{whom to trust, and when}.
+\end{bigidea}
+\begin{pictureit}
+A hospital has a radiologist, a blood-test expert and a family doctor. Each gives an opinion. The head of department does not simply count votes: from years of experience she knows the radiologist is excellent on some cases and the blood-test expert on others, and she weighs their opinions accordingly. She is the meta-model.
+\end{pictureit}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=4mm and 10mm]
+\node[box,minimum height=34mm,text width=16mm] (x) {Features\\$\mathbf{x}$};
+\node[bbox,right=12mm of x,yshift=12mm,text width=26mm] (m1) {Logistic regression};
+\node[bbox,below=2mm of m1,text width=26mm] (m2) {k-NN};
+\node[bbox,below=2mm of m2,text width=26mm] (m3) {SVM};
+\node[bbox,below=2mm of m3,text width=26mm] (m4) {Random forest};
+\node[obox,right=12mm of m2,yshift=-4mm,text width=22mm,minimum height=28mm] (p) {predictions\\$p_1, p_2, p_3, p_4$\\(new features)};
+\node[rbox,right=10mm of p,text width=22mm,minimum height=14mm] (meta) {Meta-model\\(e.g. logistic regression)};
+\node[gbox,right=8mm of meta] (y) {final $\hat y$};
+\foreach \m in {m1,m2,m3,m4}{\draw[iarr] (x.east) -- (\m.west); \draw[iarr] (\m.east) -- (p.west);}
+\draw[arr] (p) -- (meta); \draw[arr] (meta) -- (y);
+\node[lbl,above=1mm of m1] {level 0: base models}; \node[lbl,above=1mm of meta] {level 1};
+\end{tikzpicture}
+\caption{The stacking architecture: base predictions become the features of the meta-model.}
+\end{figure}
+
+\section{The one rule you must not break: out-of-fold predictions}
+If the base models predict the same rows they were trained on, their predictions look unrealistically good (they memorised those rows). The meta-model would learn to trust the most overfitted model. So the meta-model must be trained on \term{out-of-fold} (OOF) predictions:
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1.9cm,y=0.58cm]
+\foreach \r in {1,...,5}{
+  \node[lbl,anchor=east] at (-0.05,-\r) {fold \r};
+  \foreach \c in {1,...,5}{
+    \ifnum\c=\r \fill[ochre!50] (\c-1,-\r-0.4) rectangle (\c,-\r+0.4); \node[font=\scriptsize] at (\c-0.5,-\r) {predict};
+    \else \fill[lapis!18] (\c-1,-\r-0.4) rectangle (\c,-\r+0.4); \node[font=\scriptsize] at (\c-0.5,-\r) {train}; \fi
+    \draw[parchment,line width=1.5pt] (\c-1,-\r-0.4) rectangle (\c,-\r+0.4);}}
+\draw[arr] (5.1,-3) -- (5.6,-3); \node[font=\small,align=left,anchor=west] at (5.65,-3) {every row gets a prediction\\from a model that never saw it};
+\end{tikzpicture}
+\caption{Out-of-fold predictions with 5-fold cross-validation. Together the yellow pieces cover every training row once.}
+\end{figure}
+\begin{keyformula}[Stacking recipe]
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=*]
+\item For each base model, produce OOF predictions for all training rows with $K$-fold cross-validation.
+\item Train the meta-model on those OOF predictions (one column per base model) and the true labels.
+\item Retrain every base model on \emph{all} the training data.
+\item To predict new data: base models predict first, then the meta-model combines their predictions.
+\end{enumerate}
+\begin{wherelist}[1]
+  \item[{$K$}] \parbox[t]{\linewidth}{\raggedright number of cross-validation folds}
+  \item[{OOF}] \parbox[t]{\linewidth}{\raggedright out-of-fold: predicted by a model that never saw that row}
+\end{wherelist}
+\end{keyformula}
+\begin{worked}
+After training, a logistic meta-model learned $z = -3 + 2\,p_A + 4\,p_B$ for two base models A and B.\\
+New customer: model A says $p_A = 0.9$, model B says $p_B = 0.3$.\\
+$z = -3 + 1.8 + 1.2 = 0$, so the final probability is $\sigma(0) = 0.5$.\\
+The meta-model trusts B twice as much as A, so B's doubt cancels A's confidence.
+\end{worked}
+\begin{memory}
+\textbf{"Experts first, chairperson second, and the chairperson only studies opinions on cases the experts never saw."}
+\end{memory}
+
+\section{Practical tips}
+\begin{itemize}
+\item \textbf{Diversity beats strength.} Combine models that think differently (linear, distance-based, tree-based, neural). Five similar boosted trees add little.
+\item \textbf{Keep the meta-model simple}: logistic or ridge regression is usually best; it has few features and can easily overfit.
+\item \textbf{Use probabilities}, not hard labels, as meta-features.
+\item \code{passthrough=True} also gives the meta-model the original features.
+\item \term{Blending} is a simpler cousin: train base models on one part of the data and the meta-model on a separate holdout part. Easier, but wastes data.
+\end{itemize}
+
+\section{Comparing the ensemble families}
+\begin{center}\small
+\begin{tabular}{p{2.7cm}p{3.7cm}p{3.9cm}p{4.0cm}}\toprule
+ & \thead{Bagging / Forest} & \thead{Boosting} & \thead{Stacking}\\\midrule
+Training & parallel, independent & sequential, each fixes the last & base models, then a meta-model\\
+Mainly reduces & variance & bias (and variance) & both, by combining strengths\\
+Base models & same type (deep trees) & same type (small trees) & different types\\
+Overfitting risk & low & medium (use early stopping) & medium (use OOF predictions)\\
+Typical use & strong, easy baseline & best single model on tables & squeezing out the last 1–2\%\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item Stacking feeds base-model predictions into a meta-model that learns how to combine them.
+\item Always train the meta-model on out-of-fold predictions to avoid leakage.
+\item Use diverse base models and a simple meta-model.
+\item Gains are usually modest but real; the cost is complexity.
+\end{itemize}
+\end{remember}
+
+\section{Project 16: Customer Churn Committee}
+\projectcard{Hard}{Customer Churn Committee}{A phone company wants to predict which customers will cancel their contract next month, so it can offer them a deal. Every percentage point of accuracy saves money.}{3\,000 simulated customers with 15 features (7 informative, some redundant, patchy class regions, 5\% label noise).}{Diverse base models; out-of-fold predictions with \code{cross\_val\_predict}; correlations between models; reading the meta-model's weights; \code{StackingClassifier} vs soft voting.}
+\input{gen/p16_stack_code}
+\progoutput{out/p16_stack.txt}
+\input{gen/p16_stack_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item The base models range from 0.71 AUC (logistic regression, which can only draw straight borders) to 0.90 (random forest).
+\item The correlation table shows logistic regression thinks very differently from the others (correlations of 0.5–0.6), while k-NN, SVM and the forest agree strongly (0.87–0.90).
+\item The meta-model gives the forest the biggest weight (5.35) and logistic regression a \emph{negative} weight. It has learned that when logistic regression is confident but the others are not, logistic regression is usually wrong — something a simple vote could never learn.
+\item Stacking scores 0.908 on the test set, ahead of the best single model (0.903) and of soft voting (0.902). A small but real gain, typical of stacking.
+\end{itemize}

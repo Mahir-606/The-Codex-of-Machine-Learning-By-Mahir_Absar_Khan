@@ -1,0 +1,53 @@
+##STEP Step 1 — Tools
+import time  #: To measure how long each search takes.
+import numpy as np  #: Arrays.
+import matplotlib.pyplot as plt  #: Charts.
+from scipy.stats import randint  #: Random whole numbers, used as a "distribution" for random search.
+from sklearn.datasets import load_diabetes  #: Real medical data: predict disease progression one year later.
+from sklearn.model_selection import (train_test_split, KFold, cross_val_score,  #: Splitting and cross-validation tools\dots
+    GridSearchCV, RandomizedSearchCV, validation_curve)  #: \dots{}the two search methods, and the validation curve.
+from sklearn.pipeline import make_pipeline  #: Scaling + model in one object (prevents leakage inside CV).
+from sklearn.preprocessing import StandardScaler  #: Scaling.
+from sklearn.neighbors import KNeighborsRegressor  #: k-NN for numbers.
+from sklearn.tree import DecisionTreeRegressor  #: Regression tree.
+##STEP Step 2 — Data and a locked test set
+X, y = load_diabetes(return_X_y=True)  #: 442 patients, 10 measurements (age, BMI, blood pressure, \dots).
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42)  #: Lock away 20\% — we touch it only once, at the very end.
+cv = KFold(n_splits=5, shuffle=True, random_state=0)  #: 5-fold cross-validation with shuffling, the same folds for every model.
+##STEP Step 3 — Baselines with default settings
+knn = make_pipeline(StandardScaler(), KNeighborsRegressor())  #: k-NN with default k = 5.
+tree = DecisionTreeRegressor(random_state=0)  #: A tree with no limits (it will overfit).
+for name, m in [("kNN default", knn), ("tree default", tree)]:  #: For each baseline\dots
+    s = cross_val_score(m, X_tr, y_tr, cv=cv, scoring="r2")  #: \dots{}5 scores, one per fold\dots
+    print(f"{name:<13} CV R2 = {s.mean():.3f} +/- {s.std():.3f}")  #: \dots{}print mean ± spread.
+##STEP Step 4 — Grid search for k-NN
+grid = {"kneighborsregressor__n_neighbors": list(range(3, 41, 2)),  #: Try k = 3, 5, \dots, 39\dots
+        "kneighborsregressor__weights": ["uniform", "distance"],  #: \dots{}equal votes or distance-weighted votes\dots
+        "kneighborsregressor__p": [1, 2]}  #: \dots{}Manhattan (p=1) or Euclidean (p=2) distance.
+t0 = time.time()  #: Start the stopwatch.
+gs = GridSearchCV(knn, grid, cv=cv, scoring="r2", n_jobs=-1).fit(X_tr, y_tr)  #: Try all 19 × 2 × 2 = 76 combinations, 5 folds each.
+print(f"Grid search: {len(gs.cv_results_['params'])} combos in {time.time()-t0:.1f}s")  #: How many combinations and how long.
+print("  best:", gs.best_params_, "CV R2 =", round(gs.best_score_, 3))  #: The winner and its score.
+##STEP Step 5 — Random search for the tree
+dist = {"max_depth": randint(2, 12),  #: Depth: any whole number from 2 to 11\dots
+        "min_samples_leaf": randint(1, 60),  #: \dots{}smallest allowed leaf: 1 to 59 patients\dots
+        "max_features": [None, "sqrt", 0.5]}  #: \dots{}how many features each split may look at.
+t0 = time.time()  #: Restart the stopwatch.
+rs = RandomizedSearchCV(tree, dist, n_iter=40, cv=cv, scoring="r2",  #: Try only 40 random combinations\dots
+                        random_state=0, n_jobs=-1).fit(X_tr, y_tr)  #: \dots{}reproducibly, using all CPU cores.
+print(f"Random search: 40 combos in {time.time()-t0:.1f}s")  #: Time taken.
+print("  best:", rs.best_params_, "CV R2 =", round(rs.best_score_, 3))  #: The winner.
+##STEP Step 6 — Validation curve: see under- and overfitting
+depths = np.arange(1, 13)  #: Tree depths to examine.
+tr_s, va_s = validation_curve(DecisionTreeRegressor(min_samples_leaf=20, random_state=0),  #: For each depth, train on 4 folds\dots
+    X_tr, y_tr, param_name="max_depth", param_range=depths, cv=cv, scoring="r2")  #: \dots{}and score on training and validation folds.
+plt.plot(depths, tr_s.mean(1), "o-", label="training")  #: Training score: keeps rising with depth.
+plt.plot(depths, va_s.mean(1), "s-", label="validation")  #: Validation score: rises, then flattens or falls.
+plt.xlabel("max_depth"); plt.ylabel("R2"); plt.legend()  #: Labels and legend.
+plt.title("Validation curve for a regression tree")  #: Title.
+#%FIG The training score keeps climbing with depth, but the validation score stops improving after about depth 3: extra depth only memorises.
+plt.show()  #: Display.
+##STEP Step 7 — The final exam (only now do we touch the test set)
+for name, m in [("kNN tuned", gs.best_estimator_), ("tree tuned", rs.best_estimator_),  #: The two tuned models\dots
+                ("tree default", tree.fit(X_tr, y_tr))]:  #: \dots{}and the untuned tree for contrast.
+    print(f"{name:<13} test R2 = {m.score(X_te, y_te):.3f}")  #: One honest score each.

@@ -1,0 +1,150 @@
+\chapter{Support Vector Machines (SVM)}\label{ch:svm}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+Many lines can separate two classes. An SVM picks the one that leaves the \textbf{widest possible street} between them. The points standing on the edge of the street are the \textbf{support vectors}; they alone decide where the street goes.
+\end{bigidea}
+\begin{pictureit}
+Two rival villages sit on a plain and you must build a road between them. A road that scrapes past someone's front door is risky. The safest road is the one as far as possible from the nearest house on \emph{both} sides. Only those nearest houses matter; houses far back could move and the road would not change.
+\end{pictureit}
+\fig[0.6]{c8_margin}{The solid line is the decision boundary; the dashed lines are the edges of the margin. The circled points are the support vectors.}
+
+\section{The mathematics of the widest street}
+SVMs label the two classes $y = +1$ and $y = -1$. The boundary is a hyperplane (a line in 2-D):
+\begin{keyformula}[Boundary and margin edges]
+\[\text{boundary: } \mathbf{w}\cdot\mathbf{x} + b = 0 \qquad \text{edges: } \mathbf{w}\cdot\mathbf{x}+b = +1\ \text{ and }\ \mathbf{w}\cdot\mathbf{x}+b = -1\qquad\text{width } = \frac{2}{\lVert\mathbf{w}\rVert}\]
+\begin{wherelist}[2]
+  \item[{$\mathbf{w}$}] \parbox[t]{\linewidth}{\raggedright weight vector (points across the boundary)}
+  \item[{$\mathbf{x}$}] \parbox[t]{\linewidth}{\raggedright a point}
+  \item[{$b$}] \parbox[t]{\linewidth}{\raggedright bias: shifts the boundary}
+  \item[{$\pm 1$}] \parbox[t]{\linewidth}{\raggedright the two edges of the street}
+  \item[{$\lVert\mathbf{w}\rVert$}] \parbox[t]{\linewidth}{\raggedright length of $\mathbf{w}$: $\sqrt{w_1^2+w_2^2+\cdots}$}
+  \item[{$2/\lVert\mathbf{w}\rVert$}] \parbox[t]{\linewidth}{\raggedright width of the street (margin)}
+\end{wherelist}
+\end{keyformula}
+$\lVert\mathbf{w}\rVert = \sqrt{w_1^2 + w_2^2 + \dots}$ is the length of $\mathbf{w}$. To make the street \emph{wide}, we make $\lVert\mathbf{w}\rVert$ \emph{small}, while keeping every point on its correct side, outside the street:
+\begin{keyformula}[Hard-margin SVM]
+\[\min_{\mathbf{w},b}\ \frac12\lVert\mathbf{w}\rVert^2 \qquad\text{such that}\qquad y_i(\mathbf{w}\cdot\mathbf{x}_i + b)\ \ge\ 1\ \ \text{for every } i\]
+\begin{wherelist}[2]
+  \item[{$\min_{\mathbf{w},b}$}] \parbox[t]{\linewidth}{\raggedright choose $\mathbf{w}$ and $b$ to make this smallest}
+  \item[{$\frac12\lVert\mathbf{w}\rVert^2$}] \parbox[t]{\linewidth}{\raggedright half the squared length (small = wide street)}
+  \item[{$y_i$}] \parbox[t]{\linewidth}{\raggedright label of point $i$: $+1$ or $-1$}
+  \item[{$\mathbf{x}_i$}] \parbox[t]{\linewidth}{\raggedright the $i$-th training point}
+  \item[{$y_i(\mathbf{w}\cdot\mathbf{x}_i+b)\ge1$}] \parbox[t]{\linewidth}{\raggedright point $i$ is on its own side, outside the street}
+\end{wherelist}
+\end{keyformula}
+To classify a new point, look at the sign of $f(\mathbf{x}) = \mathbf{w}\cdot\mathbf{x}+b$: positive means class $+1$, negative means $-1$.
+\begin{worked}
+Two points: A $=(1,1)$ with $y=-1$ and B $=(3,3)$ with $y=+1$. The widest street is the perpendicular bisector $x_1 + x_2 = 4$.\\
+Take $\mathbf{w} = (0.5,\ 0.5)$, $b = -2$. Check: $f(\text{B}) = 1.5 + 1.5 - 2 = +1$ and $f(\text{A}) = 0.5+0.5-2 = -1$. Both sit exactly on the edges, so both are support vectors.\\
+Width $= 2/\lVert\mathbf{w}\rVert = 2/\sqrt{0.5} = 2.83$, which is exactly the distance between A and B ($\sqrt{8}$).\\
+New point $(4, 1)$: $f = 2 + 0.5 - 2 = 0.5 > 0$, so class $+1$.
+\end{worked}
+
+\section{Soft margin: allowing a few mistakes}
+Real data overlap, so a perfect street may not exist, and even if it does, one odd point could squeeze it to nothing. The \term{soft-margin SVM} lets points enter the street or even cross it, but charges a fee:
+\begin{keyformula}[Soft-margin SVM with hinge loss]
+\[\min_{\mathbf{w},b}\ \ \frac12\lVert\mathbf{w}\rVert^2 + C\sum_{i=1}^{n}\max\big(0,\ 1 - y_i(\mathbf{w}\cdot\mathbf{x}_i+b)\big)\]
+\begin{wherelist}[2]
+  \item[{$C$}] \parbox[t]{\linewidth}{\raggedright cost of a mistake (penalty strength)}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright number of training points}
+  \item[{$\max(0,\cdot)$}] \parbox[t]{\linewidth}{\raggedright the larger of 0 and the value}
+  \item[{$1-y_i(\mathbf{w}\cdot\mathbf{x}_i+b)$}] \parbox[t]{\linewidth}{\raggedright how far point $i$ intrudes (its hinge loss)}
+  \item[{$\mathbf{w},b,y_i,\mathbf{x}_i$}] \parbox[t]{\linewidth}{\raggedright as in the hard-margin SVM above}
+\end{wherelist}
+\end{keyformula}
+The term $\max(0,\ 1 - y f(\mathbf{x}))$ is the \term{hinge loss}: zero for points safely outside the street, growing in a straight line the deeper a point intrudes.
+\fig[0.6]{c8_hinge}{Hinge loss compared with log-loss. Both punish wrong answers, but hinge loss stops caring once a point is safely beyond the margin.}
+The knob $C$ sets the price of a mistake:
+\fig[1.0]{c8_C}{Small $C$ = cheap mistakes = wide, tolerant street (more bias). Large $C$ = expensive mistakes = narrow street that bends to every point (more variance).}
+\begin{memory}
+\textbf{"C is for Cost of a mistake."} High C: "no mistakes allowed!" (risk of overfitting). Low C: "relax, keep the street wide" (risk of underfitting).
+\end{memory}
+
+\section{The kernel trick: when no straight line works}
+\fig[0.98]{c8_lift}{On a line, red points sit on both sides of blue: impossible to split with one cut. Adding the feature $x^2$ lifts the outer points up, and now a straight line separates them.}
+The trick is to map the data into a higher-dimensional space, $\mathbf{x}\mapsto\phi(\mathbf{x})$, where a straight boundary works. Computing $\phi$ could be very expensive, but the SVM's mathematics only ever needs \emph{dot products} between points. A \term{kernel} computes that dot product in the big space directly, without ever building $\phi$:
+\[K(\mathbf{a},\mathbf{b}) = \phi(\mathbf{a})\cdot\phi(\mathbf{b})\]
+\begin{wherelist}[2]
+  \item[{$K$}] \parbox[t]{\linewidth}{\raggedright the kernel (a similarity function)}
+  \item[{$\mathbf{a},\mathbf{b}$}] \parbox[t]{\linewidth}{\raggedright two points}
+  \item[{$\phi$}] \parbox[t]{\linewidth}{\raggedright mapping into a bigger feature space (``phi'')}
+  \item[{$\cdot$}] \parbox[t]{\linewidth}{\raggedright dot product}
+\end{wherelist}
+
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+\thead{Kernel} & \thead{Formula} & \thead{Boundary shape}\\\midrule
+Linear & $\mathbf{a}\cdot\mathbf{b}$ & straight\\
+Polynomial & $(\gamma\,\mathbf{a}\cdot\mathbf{b} + r)^d$ & curves of degree $d$\\
+RBF (Gaussian) & $\exp\!\big(-\gamma\lVert\mathbf{a}-\mathbf{b}\rVert^2\big)$ & any smooth shape (the default)\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{wherelist}[2]
+  \item[{$\mathbf{a},\mathbf{b}$}] \parbox[t]{\linewidth}{\raggedright two points}
+  \item[{$\gamma$}] \parbox[t]{\linewidth}{\raggedright how quickly similarity fades (``gamma'')}
+  \item[{$r$}] \parbox[t]{\linewidth}{\raggedright a constant added before the power}
+  \item[{$d$}] \parbox[t]{\linewidth}{\raggedright degree of the polynomial}
+  \item[{$\lVert\mathbf{a}-\mathbf{b}\rVert^2$}] \parbox[t]{\linewidth}{\raggedright squared distance between the points}
+\end{wherelist}
+
+The RBF kernel is a \emph{similarity score}: 1 for identical points, falling toward 0 as they move apart.
+\begin{worked}
+With $\gamma = 0.5$: two points at distance 1 have similarity $e^{-0.5\times1} = 0.61$; at distance 3, $e^{-0.5\times9} = e^{-4.5} = 0.011$ (almost strangers).\\
+With $\gamma = 5$: distance 1 already gives $e^{-5} = 0.007$. Large $\gamma$ means each point only "sees" its immediate surroundings.
+\end{worked}
+\fig[1.0]{c8_gamma}{The RBF kernel's $\gamma$ controls how far each support vector's influence reaches. Too large and the model draws islands around individual points.}
+With a kernel, predictions become a weighted vote of the support vectors:
+\[f(\mathbf{x}) = \sum_{i\,\in\,\text{support vectors}}\alpha_i\,y_i\,K(\mathbf{x}_i,\mathbf{x}) + b\]
+\begin{wherelist}[2]
+  \item[{$f(\mathbf{x})$}] \parbox[t]{\linewidth}{\raggedright decision score; its sign is the class}
+  \item[{$i\in$ SVs}] \parbox[t]{\linewidth}{\raggedright $i$ runs over the support vectors only}
+  \item[{$\alpha_i$}] \parbox[t]{\linewidth}{\raggedright learned weight of support vector $i$}
+  \item[{$y_i$}] \parbox[t]{\linewidth}{\raggedright its label ($\pm1$)}
+  \item[{$K(\mathbf{x}_i,\mathbf{x})$}] \parbox[t]{\linewidth}{\raggedright similarity of the new point to support vector $i$}
+  \item[{$b$}] \parbox[t]{\linewidth}{\raggedright bias}
+\end{wherelist}
+
+Each $\alpha_i \ge 0$ is learned during training; it is zero for every point that is not a support vector.
+
+\section{Beyond two classes, and SVM for numbers}
+\begin{itemize}
+\item \textbf{Many classes}: scikit-learn's \code{SVC} trains one SVM for every \emph{pair} of classes (\term{one-vs-one}) and lets them vote. For 10 digits that is 45 small SVMs.
+\item \textbf{Regression (SVR)}: instead of a street that keeps points \emph{out}, SVR fits a tube of width $\varepsilon$ that keeps as many points as possible \emph{inside}. Points inside the tube cost nothing; points outside pay a hinge-like fee.
+\end{itemize}
+
+\begin{watchout}
+SVMs measure distances, so \textbf{always scale features}. Always tune $C$ and $\gamma$ together (Chapter~\ref{ch:tuning}); they interact. Kernel SVMs become slow beyond roughly 50\,000 samples.
+\end{watchout}
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Excellent accuracy on small and medium datasets. & Slow on very large datasets.\\
+Kernels give flexible boundaries without manual features. & Sensitive to $C$, $\gamma$ and scaling.\\
+Only support vectors matter: robust to far-away points. & No natural probabilities; harder to explain.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item SVM = widest street. Width $=2/\lVert\mathbf{w}\rVert$, so minimise $\frac12\lVert\mathbf{w}\rVert^2$.
+\item Soft margin: add $C\sum\max(0,1-y f(\mathbf{x}))$ (hinge loss). Large $C$ = strict, small $C$ = tolerant.
+\item Kernel trick: dot products in a bigger space; RBF $=\exp(-\gamma\lVert\mathbf a-\mathbf b\rVert^2)$.
+\item Only support vectors decide the boundary. Scale features; tune $C$ and $\gamma$.
+\end{itemize}
+\end{remember}
+
+\section{Project 6: Handwritten Digit Reader}
+\projectcard{Hard}{Handwritten Digit Reader}{Post offices and banks read handwritten numbers on envelopes and cheques automatically. Can an SVM learn to read digits?}{1\,797 scanned handwritten digits (0–9), each an 8$\times$8 grey image = 64 pixel features (built into scikit-learn).}{Images as numbers; comparing kernels; tuning $C$ and $\gamma$ with grid search and cross-validation; support vectors; analysing errors.}
+\input{gen/p06_digits_code}
+\progoutput{out/p06_digits.txt}
+\input{gen/p06_digits_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item Even with default settings the RBF kernel reads 98.2\% of unseen digits correctly; the linear kernel is close behind because 64-dimensional digit data are already fairly separable.
+\item Grid search picked $C=10$, $\gamma=0.01$ with a cross-validated accuracy of 98.3\%. On the test set it scores 98.0\%: one digit fewer than the default. With 450 test images a single digit is worth 0.2\%, so the two are effectively tied. Cross-validation is the fairer judge because it averages five exams.
+\item Only 619 of the 1\,347 training images are support vectors; the rest could be deleted without changing a single prediction.
+\item The mistakes are mostly sloppy 8s, 9s and 4s that a human could misread too.
+\end{itemize}

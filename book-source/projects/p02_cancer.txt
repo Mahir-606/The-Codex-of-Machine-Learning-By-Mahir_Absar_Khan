@@ -1,0 +1,64 @@
+##STEP Step 1 — Tools
+import numpy as np  #: NumPy for maths on arrays.
+import matplotlib.pyplot as plt  #: For drawing charts.
+from sklearn.datasets import load_breast_cancer, load_wine  #: Two real medical/chemistry datasets that come with scikit-learn.
+from sklearn.model_selection import train_test_split  #: Splits data into a training part and a test part.
+from sklearn.preprocessing import StandardScaler  #: Rescales every feature to mean 0, standard deviation 1.
+from sklearn.linear_model import LogisticRegression  #: The logistic-regression classifier.
+from sklearn.metrics import (accuracy_score, confusion_matrix,  #: Grading tools: accuracy and the confusion matrix\dots
+    classification_report, roc_auc_score, RocCurveDisplay,  #: \dots{}precision/recall report, area under ROC, ROC plot\dots
+    ConfusionMatrixDisplay)  #: \dots{}and a helper that draws the confusion matrix.
+##STEP Step 2 — Load and look at the data
+data = load_breast_cancer()  #: 569 tumour samples, each described by 30 measurements from a microscope image.
+X, y = data.data, data.target  #: `X` = the 30 measurements, `y` = the label (0 = malignant, 1 = benign).
+print("Shape of X:", X.shape)  #: Rows × columns: how many samples and features.
+print("Classes:", data.target_names)  #: The names of the two classes.
+print("Count per class:", np.bincount(y))  #: How many malignant (0) and benign (1) samples there are.
+##STEP Step 3 — Split and scale
+X_tr, X_te, y_tr, y_te = train_test_split(  #: Hold back 25\% of the samples as an unseen "exam".
+    X, y, test_size=0.25, stratify=y, random_state=0)  #: `stratify=y` keeps the same class mix in both parts; the seed makes it repeatable.
+scaler = StandardScaler().fit(X_tr)  #: Learn the mean and spread of each feature from the **training** data only (no leakage).
+X_tr_s = scaler.transform(X_tr)  #: Scale the training data.
+X_te_s = scaler.transform(X_te)  #: Scale the test data with the *same* numbers.
+##STEP Step 4 — Train the model
+model = LogisticRegression(max_iter=1000)  #: Create the model; allow up to 1000 optimisation steps.
+model.fit(X_tr_s, y_tr)  #: Learn the 30 weights and the bias by minimising log-loss.
+##STEP Step 5 — Peek inside: the sigmoid by hand
+x0 = X_te_s[0]  #: Take the first test patient.
+z = np.dot(model.coef_[0], x0) + model.intercept_[0]  #: Score $z = \mathbf{w}\cdot\mathbf{x} + b$.
+p = 1 / (1 + np.exp(-z))  #: Sigmoid $\sigma(z)=1/(1+e^{-z})$ turns the score into a probability.
+print(f"z = {z:.2f}  ->  P(benign) by hand = {p:.4f}")  #: Our hand-made probability\dots
+print(f"P(benign) from sklearn = {model.predict_proba([x0])[0,1]:.4f}")  #: \dots{}matches scikit-learn's exactly.
+##STEP Step 6 — Grade it on the test set
+y_pred = model.predict(X_te_s)  #: Predicted class for every test patient (threshold 0.5).
+proba = model.predict_proba(X_te_s)[:, 1]  #: Predicted probability of "benign" for every test patient.
+print("Accuracy:", round(accuracy_score(y_te, y_pred), 3))  #: Fraction of correct answers.
+print("ROC-AUC :", round(roc_auc_score(y_te, proba), 3))  #: How well probabilities rank patients (1.0 = perfect).
+print(confusion_matrix(y_te, y_pred))  #: Rows = truth, columns = prediction.
+print(classification_report(y_te, y_pred,  #: Precision, recall and F1 for each class\dots
+      target_names=data.target_names, digits=3))  #: \dots{}labelled with the class names.
+##STEP Step 7 — Moving the threshold
+for t in [0.5, 0.9]:  #: Compare the normal threshold with a stricter one.
+    pred_t = (proba >= t).astype(int)  #: Call a tumour "benign" only if P(benign) ≥ t.
+    cm = confusion_matrix(y_te, pred_t)  #: Confusion matrix at this threshold.
+    print(f"threshold {t}: malignant missed = {cm[0,1]}")  #: `cm[0,1]` = malignant tumours wrongly called benign — the dangerous mistake.
+##STEP Step 8 — Which measurements matter most?
+w = model.coef_[0]  #: The 30 learned weights.
+top = np.argsort(np.abs(w))[::-1][:5]  #: Positions of the 5 weights with the largest size.
+for i in top:  #: Loop over those five features\dots
+    print(f"{data.feature_names[i]:<22} weight = {w[i]:+.2f}")  #: \dots{}and print name and weight (negative pushes toward malignant).
+##STEP Step 9 — Pictures
+fig, ax = plt.subplots(1, 2, figsize=(10, 4))  #: Two panels side by side.
+ConfusionMatrixDisplay.from_predictions(y_te, y_pred,  #: Draw the confusion matrix\dots
+    display_labels=data.target_names, ax=ax[0],  #: \dots{}with class names, in the left panel\dots
+    cmap="Oranges", colorbar=False)  #: \dots{}in orange shades, without a colour bar.
+RocCurveDisplay.from_predictions(y_te, proba, ax=ax[1])  #: Draw the ROC curve in the right panel.
+ax[1].plot([0, 1], [0, 1], "k--")  #: Diagonal line = random guessing, for comparison.
+#%FIG Left: the confusion matrix — almost all patients land on the diagonal (correct). Right: the ROC curve hugs the top-left corner.
+plt.show()  #: Display the figure.
+##STEP Step 10 — Bonus: three classes with softmax (multinomial)
+wine = load_wine()  #: 178 wines from 3 grape varieties, 13 chemical measurements each.
+Xw = StandardScaler().fit_transform(wine.data)  #: Scale the features (all data, just for this quick demo).
+soft = LogisticRegression(max_iter=1000).fit(Xw, wine.target)  #: With 3 classes scikit-learn automatically uses the softmax (multinomial) version.
+probs = soft.predict_proba(Xw[[68]])[0]  #: Softmax probabilities for wine number 68 (a tricky one).
+print("Softmax probabilities:", probs.round(3), "sum =", probs.sum().round(3))  #: One probability per class; they always add up to 1.

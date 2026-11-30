@@ -1,0 +1,239 @@
+\backmatter
+\chapter{The Codex Cheat Sheet}\label{ch:cheat}
+\note{Every key formula in one place. Cover the right-hand column and test yourself. Every symbol is defined in the \hyperref[ch:symbols]{Symbol Dictionary}.}
+
+\renewcommand{\arraystretch}{1.45}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{7.2cm}>{\raggedright\arraybackslash\small}p{4.6cm}}
+\toprule
+\thead{Idea} & \thead{Formula} & \thead{Memory hook}\\\midrule\endhead
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Foundations}\\
+Standardise & $z = (x-\mu)/\sigma$ & mean 0, spread 1\\
+Gradient descent & $w \leftarrow w - \alpha\,\partial J/\partial w$ & feel the slope, step the other way\\
+Precision / Recall & $\frac{TP}{TP+FP}$ \ / \ $\frac{TP}{TP+FN}$ & Pure / Rescue\\
+F1 & $2PR/(P+R)$ & balance of the two\\
+$R^2$ & $1 - \sum(y-\hat y)^2/\sum(y-\bar y)^2$ & share of variation explained\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Linear \& Polynomial Regression}\\
+Model & $\hat y = \mathbf{w}\cdot\mathbf{x} + b$ & a line with two knobs\\
+Cost (MSE) & $J = \frac{1}{2n}\sum(\hat y - y)^2$ & squares punish big misses\\
+Gradients & $\partial_w J = \frac1n\sum(\hat y - y)x,\ \ \partial_b J = \frac1n\sum(\hat y-y)$ & (guess $-$ truth) $\times$ input\\
+Normal equation & $\mathbf{w} = (X^\top X)^{-1}X^\top\mathbf{y}$ & exact answer\\
+Polynomial & $\hat y = b + w_1x + w_2x^2 + \dots + w_dx^d$ & linear in new features\\
+Ridge / Lasso & $+\lambda\sum w^2$ \ / \ $+\lambda\sum|w|$ & Ridge Reduces, Lasso Leaves out\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Logistic Regression}\\
+Sigmoid & $\sigma(z) = 1/(1+e^{-z})$, \ $\sigma' = \sigma(1-\sigma)$ & squash to (0, 1)\\
+Log-loss & $-[y\ln\hat p + (1-y)\ln(1-\hat p)]$ & confident \& wrong = huge cost\\
+Gradient & $\frac1n\sum(\hat p - y)x$ & same shape as linear regression\\
+Softmax & $P(k) = e^{z_k}/\sum_j e^{z_j}$; loss $-\ln P(\text{true})$ & many classes\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} k-NN}\\
+Distances & Euclidean $\sqrt{\sum(a_j-b_j)^2}$, Manhattan $\sum|a_j-b_j|$ & crow vs taxi\\
+Prediction & vote (class) or $\frac1k\sum y_i$ (number) & small k nervous, big k lazy\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Naive Bayes}\\
+Bayes & $P(y\mid\mathbf{x}) \propto P(y)\prod_j P(x_j\mid y)$ & prior $\times$ likelihood, normalise\\
+Laplace & $P(w\mid c) = \frac{\text{count}+\alpha}{\text{total}+\alpha|V|}$ & never multiply by zero\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Decision Trees}\\
+Entropy / Gini & $-\sum p\log_2 p$ \ / \ $1 - \sum p^2$ & mess meters\\
+Information gain & $H(\text{parent}) - \sum\frac{n_c}{n}H(c)$ & clean up the most mess\\
+Pruning & $R_\alpha(T) = \text{Error} + \alpha\cdot\#\text{leaves}$ & pay per leaf\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} SVM}\\
+Margin & width $= 2/\lVert\mathbf{w}\rVert$; minimise $\frac12\lVert\mathbf{w}\rVert^2$ & widest street\\
+Soft margin & $+\,C\sum\max(0,\ 1 - y\,f(\mathbf{x}))$ & C = Cost of a mistake\\
+RBF kernel & $K(\mathbf a,\mathbf b) = e^{-\gamma\lVert\mathbf a-\mathbf b\rVert^2}$ & similarity that fades with distance\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} k-Means, DBSCAN, PCA}\\
+Inertia & $\sum_j\sum_{\mathbf{x}\in C_j}\lVert\mathbf{x}-\boldsymbol\mu_j\rVert^2$ & Assign, Average, Again\\
+Silhouette & $s = (b-a)/\max(a,b)$ & near 1 = well placed\\
+DBSCAN core & $|N_\varepsilon(p)| \ge \text{minPts}$ & crowds make clusters\\
+PCA & $C\mathbf{v} = \lambda\mathbf{v}$; \ $Z = X_cW_k$; \ EVR $=\lambda_j/\sum\lambda$ & Centre, Covariance, Eigen, Sort, Squash\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Neural Networks}\\
+Neuron / layer & $\mathbf{a}^{[l]} = g(W^{[l]}\mathbf{a}^{[l-1]} + \mathbf{b}^{[l]})$ & weighted sum, then bend\\
+Backprop & $\boldsymbol\delta^{[l]} = (W^{[l+1]\top}\boldsymbol\delta^{[l+1]})\odot g'(\mathbf{z}^{[l]})$, \ $\partial W^{[l]} = \boldsymbol\delta^{[l]}\mathbf{a}^{[l-1]\top}$ & forward to guess, backward to blame\\
+ReLU & $\max(0, z)$ & the default hidden activation\\
+Adam & $w \leftarrow w - \alpha\,\hat m/(\sqrt{\hat s}+\epsilon)$ & momentum + own step size\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Ensembles}\\
+Bootstrap & $P(\text{row unused}) = (1-\frac1n)^n \to 0.368$ & 63.2\% unique rows\\
+Bagging variance & $\rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$ & decorrelate the trees\\
+Random forest & $m = \sqrt d$ features per split & random rows, random columns\\
+AdaBoost & $\alpha = \frac12\ln\frac{1-\varepsilon}{\varepsilon}$, \ $w_i \leftarrow w_ie^{-\alpha y_ih(x_i)}$ & weigh the wrong, trust the strong\\
+Gradient boosting & $F_m = F_{m-1} + \nu\,h_m$, \ $h_m \approx -\partial L/\partial F$ & each tree fixes the leftovers\\
+XGBoost & $w^* = -\frac{G}{H+\lambda}$; Gain $=\frac12\big[\frac{G_L^2}{H_L+\lambda}+\frac{G_R^2}{H_R+\lambda}-\frac{G^2}{H+\lambda}\big]-\gamma$ & G over H, calmed by lambda\\
+Stacking & meta-model on out-of-fold predictions & chairperson of experts\\\bottomrule
+\end{longtable}
+\renewcommand{\arraystretch}{1.0}
+
+\chapter{Which Model Should I Use?}\label{ch:chooser}
+\begin{center}
+\begin{tikzpicture}[every node/.style={font=\small},
+  q/.style={obox,text width=40mm},a/.style={gbox,text width=31mm,minimum height=22mm}]
+\node[rbox,text width=48mm] (s) at (0,0) {\textbf{Do you have labels} (right answers) for your examples?};
+\node[q] (sup) at (-3.9,-2.3) {Predict a \textbf{number} or a \textbf{category}?};
+\node[q] (uns) at (3.9,-2.3) {Find \textbf{groups} or \textbf{simplify} the features?};
+\draw[arr] (s) -- node[lbl,above left]{yes} (sup); \draw[arr] (s) -- node[lbl,above right]{no} (uns);
+\node[a] (num) at (-5.9,-5.2) {\textbf{Number}: start with \hyperref[ch:linreg]{Linear / Polynomial Regression}; then \hyperref[ch:rf]{Random Forest} or \hyperref[ch:xgb]{XGBoost}};
+\node[a] (cat) at (-1.95,-5.2) {\textbf{Category}: start with \hyperref[ch:logreg]{Logistic Regression}; then \hyperref[ch:rf]{Random Forest} or \hyperref[ch:xgb]{XGBoost}};
+\node[a] (grp) at (1.95,-5.2) {\textbf{Groups}: round blobs $\to$ \hyperref[ch:kmeans]{k-Means}; odd shapes or noise $\to$ \hyperref[ch:dbscan]{DBSCAN}};
+\node[a] (dim) at (5.9,-5.2) {\textbf{Simplify or visualise}: \hyperref[ch:pca]{PCA}};
+\draw[arr] (sup) -- (num); \draw[arr] (sup) -- (cat); \draw[arr] (uns) -- (grp); \draw[arr] (uns) -- (dim);
+\end{tikzpicture}
+\end{center}
+\begin{center}\small
+\begin{tabular}{p{5.6cm}p{9.2cm}}\toprule
+\thead{Situation} & \thead{Good choices}\\\midrule
+Need to explain every decision & Linear/Logistic Regression, a small Decision Tree\\
+Text (words, messages) & Naive Bayes (fast baseline), Logistic Regression\\
+Small dataset, many features & SVM, Logistic Regression with regularisation, Naive Bayes\\
+Tabular data, best accuracy & XGBoost / Gradient Boosting, Random Forest, then Stacking\\
+Images, sound, language & Neural Networks\\
+Very little time to tune & Random Forest (great defaults)\\
+Similar examples should get similar answers & k-NN\\
+Too many features to handle & PCA first, then any model\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{memory}[The golden workflow]
+\textbf{Baseline first} (a simple model), \textbf{split honestly} (locked test set), \textbf{cross-validate} every choice, \textbf{tune} with a Pipeline, \textbf{test once} at the very end.
+\end{memory}
+
+\chapter{Glossary}\label{ch:gloss}
+\begin{multicols}{2}\small
+\setlength{\parskip}{3pt}
+\textbf{Activation} — the function that bends a neuron's output (ReLU, sigmoid\dots).\par
+\textbf{Bias (model)} — error from too-simple assumptions; also the intercept $b$.\par
+\textbf{Bootstrap} — sampling $n$ rows with replacement.\par
+\textbf{Centroid} — the centre (mean) of a cluster.\par
+\textbf{Classification} — predicting a category.\par
+\textbf{Cost / loss} — a number measuring how wrong a model is.\par
+\textbf{Cross-validation} — rotating validation folds to score a model fairly.\par
+\textbf{Data leakage} — test information sneaking into training.\par
+\textbf{Epoch} — one full pass over the training data.\par
+\textbf{Feature} — an input column, $x$.\par
+\textbf{Gradient} — the list of slopes of the cost; points uphill.\par
+\textbf{Hyperparameter} — a setting chosen before training.\par
+\textbf{Impurity} — how mixed the classes in a node are.\par
+\textbf{Kernel} — a similarity function that acts like a dot product in a bigger space.\par
+\textbf{Label / target} — the answer we want to predict, $y$.\par
+\textbf{Learning rate} — the size of each training step.\par
+\textbf{Margin} — the empty street around an SVM boundary.\par
+\textbf{Overfitting} — memorising noise; great on training data, poor on new data.\par
+\textbf{Parameter} — a value learned from data (weights).\par
+\textbf{Pipeline} — chained preprocessing + model, fitted together.\par
+\textbf{Regression} — predicting a number.\par
+\textbf{Regularisation} — penalising complexity to prevent overfitting.\par
+\textbf{Residual} — truth minus prediction.\par
+\textbf{Support vector} — a training point on or inside the SVM margin.\par
+\textbf{Test set} — data kept hidden until the final evaluation.\par
+\textbf{Underfitting} — too simple to capture the pattern.\par
+\textbf{Variance (model)} — sensitivity to the particular training data.\par
+\textbf{Weak learner} — a model only slightly better than chance.\par
+\end{multicols}
+
+\chapter{Symbol Dictionary}\label{ch:symbols}
+\note{Every symbol and letter used in the formulas of this book, in one place. Each formula in the chapters also has its own "where" key underneath it.}
+
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{>{\centering\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{8.2cm}>{\raggedright\arraybackslash\small}p{4.4cm}}
+\toprule
+\thead{Symbol} & \thead{Meaning} & \thead{First met in}\\\midrule\endhead
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Data and predictions}\\
+$x$ & a feature (input) value & Chapter~\ref{ch:intro}\\
+$\mathbf{x}$ (bold) & one example's features as a vector; bold lower-case = vector & Chapter~\ref{ch:math}\\
+$X$ (capital) & data matrix: rows = examples, columns = features & Chapter~\ref{ch:linreg}\\
+$y$ & the true answer (label, target) & Chapter~\ref{ch:intro}\\
+$\hat y$ & the model's prediction ("y-hat"); a hat always means "estimated" & Chapter~\ref{ch:intro}\\
+$\hat p$ & predicted probability & Chapter~\ref{ch:logreg}\\
+$n$ & number of examples (rows) & Chapter~\ref{ch:math}\\
+$d$ & number of features (columns); also polynomial degree & Chapter~\ref{ch:math}\\
+$i$ & index of an example, $1,\dots,n$ & Chapter~\ref{ch:math}\\
+$j$ & index of a feature or weight, $1,\dots,d$ & Chapter~\ref{ch:math}\\
+$k,\ K$ & a class (or cluster, fold) and the number of them & Chapter~\ref{ch:logreg}\\
+$x_i,\ y_i$ & feature and label of example $i$ & Chapter~\ref{ch:math}\\
+$x_{ij}$ & value of feature $j$ in example $i$ & Chapter~\ref{ch:logreg}\\
+$\bar x,\ \bar y$ & mean of $x$ / of $y$ ("x-bar") & Chapter~\ref{ch:linreg}\\
+$x_{\min},\ x_{\max}$ & smallest and largest value of a feature & Chapter~\ref{ch:intro}\\
+$X_c$ & centred data (column means subtracted) & Chapter~\ref{ch:pca}\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Model parameters}\\
+$w,\ w_j$ & a weight; the weight of feature $j$ & Chapter~\ref{ch:math}\\
+$\mathbf{w}$ & vector of all weights & Chapter~\ref{ch:math}\\
+$b$ & bias (intercept) & Chapter~\ref{ch:math}\\
+$m,\ c$ & slope and intercept in school notation $y = mx + c$ & Chapter~\ref{ch:math}\\
+$z$ & a score $\mathbf{w}\cdot\mathbf{x}+b$; also a standardised value & Chapter~\ref{ch:logreg}\\
+$W^{[l]},\ \mathbf{b}^{[l]}$ & weights and biases of network layer $l$ & Chapter~\ref{ch:ann}\\
+$\mathbf{a}^{[l]},\ \mathbf{z}^{[l]}$ & outputs and weighted sums of layer $l$ & Chapter~\ref{ch:ann}\\
+$^{[l]}$ & "belongs to layer $l$" (not a power) & Chapter~\ref{ch:ann}\\
+$\boldsymbol\mu_j$ & centre of cluster $j$ & Chapter~\ref{ch:kmeans}\\
+$\mathbf{v},\ \lambda$ & eigenvector and eigenvalue & Chapter~\ref{ch:pca}\\
+$W_k,\ Z$ & top-$k$ principal directions; data projected onto them & Chapter~\ref{ch:pca}\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Costs, losses and learning}\\
+$J$ & cost function: total or average error & Chapter~\ref{ch:math}\\
+$L$ & loss on one example; also the last layer of a network & Chapter~\ref{ch:logreg}\\
+MSE, MAE, RMSE & mean squared / absolute error, root of MSE & Chapter~\ref{ch:math}\\
+$R^2$ & share of variation explained & Chapter~\ref{ch:math}\\
+TP, TN, FP, FN & true/false positives and negatives & Chapter~\ref{ch:math}\\
+$\alpha$ & learning rate; also smoothing amount (Naive Bayes), a model's say (AdaBoost), pruning price (trees), support-vector weight (SVM) & Chapter~\ref{ch:math}\\
+$\lambda$ & regularisation (penalty) strength; also eigenvalue & Chapter~\ref{ch:linreg}\\
+$\nu$ & ("nu") learning rate in gradient boosting & Chapter~\ref{ch:gb}\\
+$g,\ h$ & gradient and Hessian (first and second derivative); $g$ is also an activation function & Chapter~\ref{ch:ann}\\
+$G,\ H$ & sums of $g$ and $h$ in a tree leaf (XGBoost) & Chapter~\ref{ch:xgb}\\
+$\gamma$ & ("gamma") RBF kernel width (SVM); cost per leaf (XGBoost) & Chapter~\ref{ch:svm}\\
+$C$ & cost of a mistake (SVM, logistic regression); also covariance matrix; also a cluster $C_j$ & Chapter~\ref{ch:svm}\\
+$\beta,\ \beta_1,\ \beta_2$ & momentum / averaging factors (optimisers) & Chapter~\ref{ch:ann}\\
+$m,\ s,\ v$ & running averages in the Adam and momentum optimisers & Chapter~\ref{ch:ann}\\
+$\epsilon,\ \varepsilon$ & a tiny number; DBSCAN radius; AdaBoost weighted error & Chapter~\ref{ch:ann}\\
+$\boldsymbol\delta^{[l]}$ & error signal of layer $l$ in backpropagation & Chapter~\ref{ch:ann}\\
+$r_i$ & residual or pseudo-residual of example $i$ & Chapter~\ref{ch:gb}\\
+$F_m(x),\ h_m(x)$ & boosted model after $m$ rounds; the $m$-th weak learner & Chapter~\ref{ch:ada}\\
+$H(x)$ & final AdaBoost classifier; also entropy $H$ & Chapter~\ref{ch:tree}\\
+$G$ & Gini impurity (trees) & Chapter~\ref{ch:tree}\\
+$T$ & a tree; number of leaves & Chapter~\ref{ch:tree}\\
+$\Omega(f)$ & ("omega") complexity penalty of a tree & Chapter~\ref{ch:xgb}\\
+$\rho$ & ("rho") correlation between models & Chapter~\ref{ch:rf}\\
+$B,\ M$ & number of bagged models / boosting rounds & Chapter~\ref{ch:rf}\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Statistics and probability}\\
+$\mu$ & ("mu") mean & Chapter~\ref{ch:math}\\
+$\sigma,\ \sigma^2$ & ("sigma") standard deviation, variance & Chapter~\ref{ch:math}\\
+$\sigma(z)$ & the sigmoid function (same letter, different meaning) & Chapter~\ref{ch:logreg}\\
+cov$(x,y)$ & covariance of two features & Chapter~\ref{ch:pca}\\
+$P(A)$ & probability of event $A$ & Chapter~\ref{ch:math}\\
+$P(A\mid B)$ & probability of $A$ given $B$ & Chapter~\ref{ch:math}\\
+$p_k$ & share of class $k$ in a group & Chapter~\ref{ch:tree}\\
+$|V|$ & vocabulary size (number of distinct words) & Chapter~\ref{ch:nb}\\
+\multicolumn{3}{l}{\cinzel\bfseries\color{sanguine} Operators and notation}\\
+$\sum_{i=1}^{n}$ & add up the terms for $i = 1$ to $n$ & Chapter~\ref{ch:math}\\
+$\prod_{j=1}^{d}$ & multiply the terms for $j = 1$ to $d$ & Chapter~\ref{ch:nb}\\
+$\mathbf{a}\cdot\mathbf{b}$ & dot product: multiply pairs, then add & Chapter~\ref{ch:math}\\
+$\odot$ & multiply element by element & Chapter~\ref{ch:ann}\\
+$A^\top$ & transpose: rows become columns & Chapter~\ref{ch:math}\\
+$A^{-1}$ & inverse of a matrix & Chapter~\ref{ch:linreg}\\
+$\lVert\mathbf{w}\rVert$ & length of a vector, $\sqrt{w_1^2+\dots+w_d^2}$ & Chapter~\ref{ch:svm}\\
+$|x|$ & absolute value (size without sign); $|S|$ = number of items in a set & Chapter~\ref{ch:math}\\
+$f'(x),\ \frac{df}{dx}$ & derivative (slope) of $f$ & Chapter~\ref{ch:math}\\
+$\frac{\partial J}{\partial w}$ & partial derivative: slope of $J$ when only $w$ changes & Chapter~\ref{ch:math}\\
+$\frac{\partial^2 L}{\partial \hat y^2}$ & second derivative (curvature) & Chapter~\ref{ch:xgb}\\
+$\nabla J$ & gradient: the list of all partial derivatives & Chapter~\ref{ch:math}\\
+$e,\ e^x,\ \exp(x)$ & Euler's number $\approx 2.718$ and its powers & Chapter~\ref{ch:math}\\
+$\ln,\ \log_2$ & natural logarithm; logarithm base 2 & Chapter~\ref{ch:math}\\
+$\sqrt{x}$ & square root & Chapter~\ref{ch:math}\\
+$\max(a,b),\ \min$ & the larger / smaller of the values & Chapter~\ref{ch:svm}\\
+$\min_{\mathbf{w}}$ & "choose $\mathbf{w}$ to make this as small as possible" & Chapter~\ref{ch:svm}\\
+$\arg\max_y$ & "the $y$ that makes this largest" & Chapter~\ref{ch:nb}\\
+sign$(x)$ & $+1$ if $x>0$, $-1$ if $x<0$ & Chapter~\ref{ch:ada}\\
+$K(\mathbf{a},\mathbf{b}),\ \phi$ & kernel (similarity); mapping to a bigger space & Chapter~\ref{ch:svm}\\
+$N_\varepsilon(p)$ & neighbours of $p$ within distance $\varepsilon$ & Chapter~\ref{ch:dbscan}\\
+$\leftarrow$ & "is replaced by" (an update step) & Chapter~\ref{ch:ann}\\
+$\approx,\ \propto$ & approximately equal; proportional to & Chapter~\ref{ch:nb}\\
+$\in$ & "belongs to" (is a member of) & Chapter~\ref{ch:kmeans}\\
+$\mid$ & "given" (inside a probability) & Chapter~\ref{ch:math}\\
+$\dots$ & "and so on" & Chapter~\ref{ch:math}\\
+$\pm$ & plus or minus & Chapter~\ref{ch:tuning}\\\bottomrule
+\end{longtable}
+\renewcommand{\arraystretch}{1.0}
+
+\printindex
+
+\chapter*{About the Author}\addcontentsline{toc}{chapter}{About the Author}\markboth{About the Author}{}\label{ch:author}
+\vspace{1.5cm}
+\begin{center}
+\pgfornament[width=6cm,color=sanguine]{88}\\[1cm]
+{\cinzel\huge\color{ink} Mahir Absar Khan}\\[1cm]
+\begin{minipage}{0.78\textwidth}\large
+\textbf{Mahir Absar Khan} is an industrial and production engineer and a Research Assistant at the Computational Intelligence and Operations Laboratory. He researches machine learning and LLMs in supply chains, manufacturing, and healthcare, and has co-authored papers at ACM, ICML, IJCAI, and AAAI venues.
+\end{minipage}\\[1.2cm]
+\pgfornament[width=6cm,color=sanguine,symmetry=h]{88}
+\end{center}

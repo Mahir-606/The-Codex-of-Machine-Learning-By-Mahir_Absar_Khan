@@ -1,0 +1,51 @@
+##STEP Step 1 — Tools
+import numpy as np  #: Arrays.
+import matplotlib.pyplot as plt  #: Pictures.
+from sklearn.datasets import load_digits  #: 8×8 handwritten digit images (64 numbers each).
+from sklearn.decomposition import PCA  #: Principal Component Analysis.
+from sklearn.preprocessing import StandardScaler  #: Scaling.
+from sklearn.linear_model import LogisticRegression  #: A classifier, to test whether compressed data still work.
+from sklearn.model_selection import train_test_split  #: Train/test split.
+##STEP Step 2 — Data
+X, y = load_digits(return_X_y=True)  #: 1\,797 images × 64 pixels, and their digit labels.
+print("Original size:", X.shape)  #: 64 numbers describe each image.
+##STEP Step 3 — Squash 64 dimensions into 2 to *see* the data
+pca2 = PCA(n_components=2)  #: Keep only the 2 directions with the most spread.
+Z = pca2.fit_transform(X)  #: Each image is now just 2 numbers (its PC1 and PC2 scores).
+print("Variance kept by 2 PCs:", pca2.explained_variance_ratio_.sum().round(3))  #: Fraction of total spread kept.
+sc = plt.scatter(Z[:, 0], Z[:, 1], c=y, cmap="tab10", s=8)  #: Plot every image as a dot, coloured by its true digit.
+plt.colorbar(sc, label="digit")  #: Colour key.
+plt.xlabel("PC1"); plt.ylabel("PC2"); plt.title("1 797 digits in 2-D")  #: Labels.
+#%FIG Every handwritten digit squashed from 64 numbers to 2. PCA never saw the labels, yet digits of the same kind gather together.
+plt.show()  #: Display.
+##STEP Step 4 — How many components do we really need?
+pca = PCA().fit(X)  #: Fit PCA with all 64 components.
+cum = np.cumsum(pca.explained_variance_ratio_)  #: Running total of variance explained.
+k95 = int(np.argmax(cum >= 0.95)) + 1  #: Smallest number of components that keeps 95\% of the variance.
+print("Components for 95% variance:", k95)  #: Report it.
+plt.plot(range(1, 65), cum, marker=".")  #: Cumulative explained variance curve.
+plt.axhline(0.95, ls="--", c="gray"); plt.axvline(k95, ls=":", c="gray")  #: Mark the 95\% line and the needed number.
+plt.xlabel("number of components"); plt.ylabel("cumulative variance explained")  #: Labels.
+plt.title("How much information do k components keep?")  #: Title.
+#%FIG The first few components carry most of the information; the last ones add almost nothing.
+plt.show()  #: Display.
+##STEP Step 5 — Compress and rebuild images
+fig, axes = plt.subplots(4, 6, figsize=(9, 6))  #: A grid: 4 rows (different k) × 6 example digits.
+for row, k in enumerate([2, 10, k95, 64]):  #: Try 2, 10, the 95\% number, and all 64 components.
+    p = PCA(n_components=k).fit(X)  #: Learn k components.
+    rebuilt = p.inverse_transform(p.transform(X[:6]))  #: Compress 6 images to k numbers, then rebuild 64 pixels.
+    for col in range(6):  #: For each of the 6 images\dots
+        axes[row, col].imshow(rebuilt[col].reshape(8, 8), cmap="gray_r")  #: \dots{}draw the rebuilt picture\dots
+        axes[row, col].axis("off")  #: \dots{}without axes.
+    axes[row, 0].set_title(f"k = {k}", loc="left", fontsize=10)  #: Label the row.
+#%FIG Images rebuilt from k numbers. With 2 numbers they are blurry ghosts; with 10 they are readable; with the 95\% number they look almost like the originals (bottom row).
+plt.show()  #: Display.
+##STEP Step 6 — Does a classifier still work on compressed data?
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=0)  #: Split.
+sc = StandardScaler().fit(X_tr)  #: Learn scaling from training data.
+X_tr_s, X_te_s = sc.transform(X_tr), sc.transform(X_te)  #: Scale both parts.
+for k in [5, 10, 20, 64]:  #: Different amounts of compression.
+    p = PCA(n_components=k).fit(X_tr_s)  #: Fit PCA on the training data only.
+    clf = LogisticRegression(max_iter=3000).fit(p.transform(X_tr_s), y_tr)  #: Train on the compressed features.
+    acc = clf.score(p.transform(X_te_s), y_te)  #: Test on compressed test images.
+    print(f"{k:2d} components -> test accuracy {acc:.3f}")  #: Report.

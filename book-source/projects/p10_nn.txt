@@ -1,0 +1,63 @@
+##STEP Step 1 — Tools
+import numpy as np  #: All the maths of our network will be done with NumPy.
+import matplotlib.pyplot as plt  #: Charts.
+from sklearn.datasets import make_moons, load_digits  #: Two-moons toy data, and the digit images.
+from sklearn.model_selection import train_test_split  #: Splitting.
+from sklearn.preprocessing import StandardScaler  #: Scaling.
+from sklearn.neural_network import MLPClassifier  #: scikit-learn's ready-made neural network (Multi-Layer Perceptron).
+##STEP Step 2 — Data: two interlocking moons
+X, y = make_moons(n_samples=600, noise=0.2, random_state=0)  #: 600 points in two curved classes (no straight line can split them).
+y = y.reshape(-1, 1)  #: Make `y` a column (600 × 1) so the matrix shapes line up.
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=0)  #: Hold back 25\% for testing.
+##STEP Step 3 — Build the network: 2 inputs → 16 hidden neurons → 1 output
+rng = np.random.default_rng(1)  #: Random generator for the starting weights.
+W1 = rng.normal(0, 1, (2, 16)) * np.sqrt(1/2)  #: Weights input→hidden: 2×16 small random numbers (scaled for a stable start).
+b1 = np.zeros((1, 16))  #: One bias per hidden neuron, starting at 0.
+W2 = rng.normal(0, 1, (16, 1)) * np.sqrt(1/16)  #: Weights hidden→output: 16×1.
+b2 = np.zeros((1, 1))  #: Output bias.
+sigmoid = lambda z: 1 / (1 + np.exp(-z))  #: The output activation: squashes to a probability.
+##STEP Step 4 — Train with forward pass + backpropagation
+lr, losses = 0.5, []  #: Learning rate, and a list to record the loss.
+n = len(X_tr)  #: Number of training points.
+for epoch in range(3000):  #: 3\,000 passes over the training data (full-batch gradient descent).
+    Z1 = X_tr @ W1 + b1  #: **Forward**: weighted sums for the hidden layer, $Z_1 = XW_1 + b_1$.
+    A1 = np.tanh(Z1)  #: Hidden activations with tanh.
+    Z2 = A1 @ W2 + b2  #: Weighted sum for the output neuron.
+    A2 = sigmoid(Z2)  #: Predicted probabilities $\hat p$.
+    loss = -np.mean(y_tr*np.log(A2) + (1-y_tr)*np.log(1-A2))  #: Log-loss (binary cross-entropy).
+    losses.append(loss)  #: Remember it.
+    dZ2 = (A2 - y_tr) / n  #: **Backward**: output error. Sigmoid + log-loss give simply $(\hat p - y)$.
+    dW2 = A1.T @ dZ2  #: Gradient for $W_2$: hidden activations × output error.
+    db2 = dZ2.sum(axis=0, keepdims=True)  #: Gradient for $b_2$.
+    dA1 = dZ2 @ W2.T  #: Send the error back to the hidden layer through the weights (chain rule).
+    dZ1 = dA1 * (1 - A1**2)  #: Multiply by tanh's slope, $1-\tanh^2$.
+    dW1 = X_tr.T @ dZ1  #: Gradient for $W_1$.
+    db1 = dZ1.sum(axis=0, keepdims=True)  #: Gradient for $b_1$.
+    W1 -= lr * dW1; b1 -= lr * db1  #: Gradient-descent step for the first layer\dots
+    W2 -= lr * dW2; b2 -= lr * db2  #: \dots{}and for the second layer.
+##STEP Step 5 — Test our home-made network
+def predict(X):  #: A helper that runs only the forward pass\dots
+    return sigmoid(np.tanh(X @ W1 + b1) @ W2 + b2)  #: \dots{}and returns probabilities.
+acc = ((predict(X_te) > 0.5) == y_te).mean()  #: Threshold at 0.5 and compare with the truth.
+print(f"Loss: start {losses[0]:.3f} -> end {losses[-1]:.3f}")  #: The loss should drop a lot.
+print(f"Home-made network test accuracy: {acc:.3f}")  #: Accuracy on unseen points.
+##STEP Step 6 — Pictures: loss curve and decision boundary
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))  #: Two panels.
+ax[0].plot(losses); ax[0].set(title="Training loss", xlabel="epoch", ylabel="log-loss")  #: Left: learning progress.
+xx, yy = np.meshgrid(np.linspace(-2, 3, 300), np.linspace(-1.5, 2, 300))  #: A fine grid covering the data.
+P = predict(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)  #: Network probability at every grid point.
+ax[1].contourf(xx, yy, P, levels=20, cmap="RdBu_r", alpha=0.6)  #: Colour the background by probability.
+ax[1].scatter(X[:, 0], X[:, 1], c=y.ravel(), cmap="RdBu_r", s=8, edgecolor="k", lw=0.2)  #: Draw the points on top.
+ax[1].set_title("Learned decision boundary")  #: Title.
+#%FIG Left: the loss falls as the network learns. Right: the 16 hidden neurons combine to bend the boundary around the moons.
+plt.show()  #: Display.
+##STEP Step 7 — The same idea at scale: scikit-learn's MLP on digits
+Xd, yd = load_digits(return_X_y=True)  #: 64-pixel digit images.
+Xd_tr, Xd_te, yd_tr, yd_te = train_test_split(Xd, yd, test_size=0.25, random_state=0)  #: Split.
+sc = StandardScaler().fit(Xd_tr)  #: Scale with training statistics.
+mlp = MLPClassifier(hidden_layer_sizes=(64, 32),  #: Two hidden layers with 64 and 32 neurons\dots
+    activation="relu", solver="adam", alpha=1e-3,  #: \dots{}ReLU activations, Adam optimiser, a little L2 regularisation\dots
+    early_stopping=True, max_iter=500, random_state=0)  #: \dots{}stop when the validation score stops improving.
+mlp.fit(sc.transform(Xd_tr), yd_tr)  #: Train (backpropagation happens inside).
+print("MLP digits test accuracy:", round(mlp.score(sc.transform(Xd_te), yd_te), 3))  #: Accuracy on unseen digits.
+print("Epochs run before early stopping:", mlp.n_iter_)  #: How many passes it needed.

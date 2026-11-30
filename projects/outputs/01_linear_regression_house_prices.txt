@@ -1,0 +1,10 @@
+First 3 sizes : [204.8 137.8 221.7]
+First 3 prices: [377.  302.2 387. ]
+Cost: start=50852  end=175
+By hand : price = 25.8 + 1.793 x size
+sklearn : price = 25.8 + 1.793 x size
+R^2 = 0.967
+Predicted price of 120 m2: $241k
+degree 1: R^2 = 0.754
+degree 2: R^2 = 0.966
+degree 3: R^2 = 0.968

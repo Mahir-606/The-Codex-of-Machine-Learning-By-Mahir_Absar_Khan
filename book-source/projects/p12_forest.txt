@@ -1,0 +1,47 @@
+##STEP Step 1 — Tools
+import numpy as np  #: Arrays.
+import pandas as pd  #: Tables.
+import matplotlib.pyplot as plt  #: Charts.
+from sklearn.datasets import load_breast_cancer  #: Tumour measurements (from Project 2).
+from sklearn.model_selection import train_test_split  #: Splitting.
+from sklearn.tree import DecisionTreeClassifier  #: A single tree, for comparison.
+from sklearn.ensemble import RandomForestClassifier  #: The random forest.
+##STEP Step 2 — Data
+data = load_breast_cancer()  #: 569 tumours × 30 measurements; 0 = malignant, 1 = benign.
+X = pd.DataFrame(data.data, columns=data.feature_names)  #: Put the features in a table with names.
+y = data.target  #: The labels.
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.3, stratify=y, random_state=3)  #: 70\% train, 30\% test. No scaling needed for trees!
+##STEP Step 3 — One tree versus a forest
+tree = DecisionTreeClassifier(random_state=0).fit(X_tr, y_tr)  #: One fully grown tree.
+forest = RandomForestClassifier(n_estimators=300,  #: 300 trees\dots
+    max_features="sqrt", oob_score=True,  #: \dots{}each split looks at √30 ≈ 5 random features; compute the out-of-bag score\dots
+    n_jobs=-1, random_state=0).fit(X_tr, y_tr)  #: \dots{}use all CPU cores, fixed seed, and train.
+print("Single tree   test accuracy:", round(tree.score(X_te, y_te), 3))  #: The lone tree.
+print("Random forest test accuracy:", round(forest.score(X_te, y_te), 3))  #: The crowd of trees.
+print("Forest OOB accuracy (free estimate):", round(forest.oob_score_, 3))  #: Accuracy on the rows each tree did *not* see — no test set needed.
+##STEP Step 4 — How many trees are enough?
+sizes = [10, 25, 50, 100, 200, 300]  #: Forest sizes to try.
+oob = []  #: OOB accuracy for each size.
+for n in sizes:  #: For every size\dots
+    rf = RandomForestClassifier(n_estimators=n, oob_score=True,  #: \dots{}build a forest with OOB scoring\dots
+                                random_state=0, n_jobs=-1).fit(X_tr, y_tr)  #: \dots{}and train it.
+    oob.append(round(rf.oob_score_, 3))  #: \dots{}store its OOB accuracy.
+print("OOB by forest size:", oob)  #: The scores, in the same order as `sizes`.
+##STEP Step 5 — Which measurements does the forest rely on?
+imp = pd.Series(forest.feature_importances_, index=X.columns)  #: Average impurity decrease per feature over all 300 trees.
+top = imp.sort_values(ascending=False).head(10)  #: The 10 most important.
+print(top.round(3))  #: Show them.
+fig, ax = plt.subplots(1, 2, figsize=(11, 4))  #: Two panels.
+ax[0].plot(sizes, oob, "o-"); ax[0].set_xscale("log")  #: Left: OOB accuracy versus number of trees (log scale).
+ax[0].set(title="More trees, steadier accuracy", xlabel="number of trees", ylabel="OOB accuracy")  #: Labels.
+ax[1].barh(top.index[::-1], top.values[::-1])  #: Right: importance bars, biggest on top.
+ax[1].set(title="Top 10 features", xlabel="importance")  #: Labels.
+#%FIG Left: accuracy settles once there are a few dozen trees; more trees never hurt, they just cost time. Right: the size and shape of the "worst" (largest) cells matter most.
+plt.show()  #: Display.
+##STEP Step 6 — The forest votes on one patient
+i = int(np.argmin(abs(forest.predict_proba(X_te)[:, 1] - 0.5)))  #: The test patient the forest is *least* sure about.
+patient = X_te.iloc[[i]]  #: Select that patient (double brackets keep it a table).
+votes = np.array([t.predict(patient.values)[0] for t in forest.estimators_])  #: Ask each of the 300 trees for its vote.
+print(f"Trees voting benign: {int(votes.sum())} of 300")  #: Count the "benign" votes.
+print("Forest probability:", forest.predict_proba(patient)[0].round(3))  #: The forest's average of tree probabilities.
+print("True label:", data.target_names[y_te[i]])  #: What it really was.

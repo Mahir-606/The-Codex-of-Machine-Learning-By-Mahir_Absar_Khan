@@ -1,0 +1,68 @@
+##STEP Step 1 — Tools
+import numpy as np  #: Arrays.
+import pandas as pd  #: Tables.
+import matplotlib.pyplot as plt  #: Charts.
+from sklearn.model_selection import train_test_split  #: Splitting.
+from sklearn.tree import DecisionTreeRegressor  #: Small trees for our hand-made booster.
+from sklearn.linear_model import LinearRegression  #: A simple baseline.
+from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor  #: Bagging vs boosting.
+from sklearn.metrics import mean_squared_error  #: For RMSE.
+rmse = lambda a, b: np.sqrt(mean_squared_error(a, b))  #: Root mean squared error, in "bikes per hour".
+##STEP Step 2 — Simulate 4\,000 hours of a city bike-sharing scheme
+rng = np.random.default_rng(0)  #: Fixed seed.
+n = 4000  #: Number of hourly records.
+df = pd.DataFrame({"hour": rng.integers(0, 24, n),  #: Hour of the day (0–23).
+                   "weekend": rng.integers(0, 2, n),  #: 1 = Saturday/Sunday.
+                   "temp": rng.uniform(-2, 35, n).round(1),  #: Temperature in °C.
+                   "humidity": rng.uniform(20, 100, n).round(),  #: Relative humidity in \%.
+                   "wind": rng.uniform(0, 40, n).round()})  #: Wind speed in km/h.
+h = df.hour  #: Short name for the hour column.
+commute = np.exp(-(h-8)**2/3) + np.exp(-(h-17.5)**2/4)  #: Weekday pattern: two rush-hour peaks.
+leisure = 0.8 * np.exp(-(h-14)**2/12)  #: Weekend pattern: one wide afternoon hump.
+pattern = np.where(df.weekend == 1, leisure, commute)  #: Pick the pattern that fits the day.
+comfort = 1 - ((df.temp - 22) / 25)**2 - 0.004*np.maximum(df.humidity - 70, 0) - 0.006*df.wind  #: People ride less when it is cold, hot, humid or windy.
+df["rentals"] = (40 + 420*pattern*comfort.clip(0.1) + rng.normal(0, 20, n)).clip(0).round()  #: Final demand, plus random noise.
+print(df.head())  #: First five hours.
+X, y = df.drop(columns="rentals"), df["rentals"]  #: Features and target.
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=0)  #: Split.
+##STEP Step 3 — Gradient boosting written by hand
+F_tr = np.full(len(y_tr), y_tr.mean())  #: Step 0: predict the average number of rentals for every hour.
+F_te = np.full(len(y_te), y_tr.mean())  #: The same starting guess for the test hours.
+lr = 0.1  #: Learning rate (shrinkage): each tree only fixes 10\% of the error.
+for m in range(1, 201):  #: Add 200 trees, one by one.
+    resid = y_tr - F_tr  #: Residuals = what the current model still gets wrong (the negative gradient of MSE).
+    t = DecisionTreeRegressor(max_depth=4).fit(X_tr, resid)  #: Fit a small tree to predict those residuals.
+    F_tr += lr * t.predict(X_tr)  #: Add a shrunken version of the tree to the model.
+    F_te += lr * t.predict(X_te)  #: Update test predictions the same way.
+    if m in (1, 10, 50, 200):  #: Report progress at a few milestones\dots
+        print(f"trees={m:3d}  train RMSE={rmse(y_tr, F_tr):6.1f}  test RMSE={rmse(y_te, F_te):6.1f}")  #: \dots{}errors shrink as trees are added.
+##STEP Step 4 — scikit-learn: learning rate versus number of trees
+fig, ax = plt.subplots(1, 2, figsize=(11, 4))  #: Two panels.
+for rate in [1.0, 0.1, 0.02]:  #: A large, a medium and a small learning rate.
+    gb = GradientBoostingRegressor(n_estimators=600, learning_rate=rate,  #: 600 trees\dots
+        max_depth=5, subsample=0.8, random_state=0).fit(X_tr, y_tr)  #: \dots{}depth 5, each tree sees a random 80\% of rows (stochastic GB).
+    errs = [rmse(y_te, p) for p in gb.staged_predict(X_te)]  #: Test RMSE after each added tree.
+    ax[0].plot(errs, label=f"learning rate {rate}")  #: Plot the curve.
+    print(f"lr={rate:<4}: best test RMSE {min(errs):.1f} at {int(np.argmin(errs))+1} trees")  #: Best point of each curve.
+ax[0].set(ylim=(15, 80), xlabel="number of trees", ylabel="test RMSE", title="Shrinkage vs number of trees")  #: Labels.
+ax[0].legend()  #: Legend.
+##STEP Step 5 — Early stopping and comparison with other models
+gb = GradientBoostingRegressor(n_estimators=2000, learning_rate=0.05, max_depth=5,  #: Allow up to 2\,000 trees\dots
+    subsample=0.8, validation_fraction=0.15, n_iter_no_change=30,  #: \dots{}but stop if 30 trees in a row don't improve a 15\% validation slice\dots
+    random_state=0).fit(X_tr, y_tr)  #: \dots{}and train.
+print("Early stopping used", gb.n_estimators_, "trees")  #: How many trees it actually kept.
+models = {"Linear regression": LinearRegression(),  #: A straight-line baseline.
+          "Random forest": RandomForestRegressor(300, min_samples_leaf=3, n_jobs=-1, random_state=0)}  #: Bagging.
+for name, m in models.items():  #: Train and test the other models\dots
+    print(f"{name:<18} test RMSE = {rmse(y_te, m.fit(X_tr, y_tr).predict(X_te)):.1f}")  #: \dots{}and report their error.
+print(f"{'Gradient boosting':<18} test RMSE = {rmse(y_te, gb.predict(X_te)):.1f}")  #: Our boosted model.
+##STEP Step 6 — What did it learn about a typical day?
+day = pd.DataFrame({"hour": np.tile(np.arange(24), 2), "weekend": np.repeat([0, 1], 24),  #: 24 weekday hours and 24 weekend hours\dots
+                    "temp": 22.0, "humidity": 50.0, "wind": 10.0})  #: \dots{}on a pleasant day.
+pred = gb.predict(day)  #: Predicted rentals for each of those 48 hours.
+ax[1].plot(range(24), pred[:24], "o-", label="weekday")  #: Weekday curve.
+ax[1].plot(range(24), pred[24:], "s-", label="weekend")  #: Weekend curve.
+ax[1].set(xlabel="hour of day", ylabel="predicted rentals", title="Learned daily pattern (22 °C)")  #: Labels.
+ax[1].legend()  #: Legend.
+#%FIG Left: a big learning rate drops fast but bottoms out higher and starts to overfit; small rates need more trees but reach lower error. Right: the model rediscovered the two weekday rush hours and the relaxed weekend afternoon — nobody told it about commuting.
+plt.show()  #: Display.

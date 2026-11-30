@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.DS_Store
+# LaTeX build products (book-source)
+book-source/chb/
+book-source/gen/
+book-source/out/
+book-source/code/
+book-source/*.aux
+book-source/*.log
+book-source/*.toc
+book-source/*.idx
+book-source/*.ind
+book-source/*.ilg
+book-source/*.ptc
+book-source/*.out
+book-source/main.pdf

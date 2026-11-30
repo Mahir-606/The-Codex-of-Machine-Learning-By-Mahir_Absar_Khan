@@ -1,0 +1,124 @@
+\chapter{Hyperparameter Tuning}\label{ch:tuning}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+\textbf{Parameters} are learned from data (weights, split points). \textbf{Hyperparameters} are settings \emph{you} choose before training ($k$ in k-NN, tree depth, learning rate). Tuning means trying settings in a fair, organised way, judging them on data the model did not train on, and never peeking at the test set.
+\end{bigidea}
+\begin{pictureit}
+A baker perfecting a cake recipe tries different oven temperatures and baking times. She judges each cake by letting friends taste it, not by asking the person who mixed the batter. And she saves one last cake for the real competition judges, untouched until the end.
+\end{pictureit}
+\begin{center}\small
+\begin{tabular}{p{3.9cm}p{4.9cm}p{6.2cm}}\toprule
+\thead{Model} & \thead{Parameters (learned)} & \thead{Hyperparameters (chosen)}\\\midrule
+Linear/Logistic regression & weights $\mathbf{w}$, bias $b$ & regularisation $\lambda$ (or $C$), penalty type\\
+k-NN & (none — stores data) & $k$, distance metric, weighting\\
+Decision tree & split features and thresholds & max depth, min samples per leaf\\
+SVM & support vectors, $\alpha_i$, $b$ & $C$, kernel, $\gamma$\\
+Neural network & all weights and biases & layers, neurons, learning rate, batch size, epochs\\\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Three piles of data}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\fill[lapis!25] (0,0) rectangle (8.4,0.8); \node at (4.2,0.4) {\small \textbf{Training} (60–70\%): learn parameters};
+\fill[ochre!30] (8.4,0) rectangle (11.6,0.8); \node at (10,0.4) {\small \textbf{Validation}: choose settings};
+\fill[sanguine!25] (11.6,0) rectangle (15.4,0.8); \node at (13.5,0.4) {\small \textbf{Test}: final exam, once};
+\draw[ink] (0,0) rectangle (15.4,0.8);
+\end{tikzpicture}
+\caption{If you choose settings by looking at the test score, the test set stops being a fair exam.}
+\end{figure}
+Every time you look at a score and change something, information leaks from that data into your decisions. So the test set is locked away until the very end.
+
+\section{Cross-validation: many small exams}
+A single validation set may be lucky or unlucky. \term{k-fold cross-validation} uses every training example for validation exactly once:
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=2.15cm,y=0.62cm]
+\foreach \r in {1,...,5}{
+  \node[lbl,anchor=east] at (-0.05,-\r) {Round \r};
+  \foreach \c in {1,...,5}{
+    \ifnum\c=\r \fill[ochre!45] (\c-1,-\r-0.4) rectangle (\c,-\r+0.4); \node[font=\scriptsize] at (\c-0.5,-\r) {validate};
+    \else \fill[lapis!20] (\c-1,-\r-0.4) rectangle (\c,-\r+0.4); \node[font=\scriptsize] at (\c-0.5,-\r) {train}; \fi
+    \draw[parchment,line width=1.5pt] (\c-1,-\r-0.4) rectangle (\c,-\r+0.4);}
+  \node[font=\small,anchor=west] at (5.1,-\r) {score$_\r$};}
+\node[font=\small,anchor=west] at (5.1,-6.1) {CV score = average};
+\end{tikzpicture}
+\caption{5-fold cross-validation: train five times, each time holding out a different fifth.}
+\end{figure}
+\begin{keyformula}[Cross-validation score]
+\[\text{CV} = \frac{1}{k}\sum_{i=1}^{k}\text{score}_i\qquad\text{(also report the spread: } \pm\ \text{standard deviation)}\]
+\begin{wherelist}[2]
+  \item[{CV}] \parbox[t]{\linewidth}{\raggedright cross-validation score}
+  \item[{$k$}] \parbox[t]{\linewidth}{\raggedright number of folds}
+  \item[{$i$}] \parbox[t]{\linewidth}{\raggedright fold number}
+  \item[{score$_i$}] \parbox[t]{\linewidth}{\raggedright score on fold $i$ (accuracy, $R^2$, \dots)}
+  \item[{$\pm$}] \parbox[t]{\linewidth}{\raggedright ``plus or minus'': the spread across folds}
+\end{wherelist}
+\end{keyformula}
+Variants: \textbf{stratified} k-fold keeps the class mix the same in every fold (use it for classification); \textbf{leave-one-out} uses $k = n$ (accurate but slow); \textbf{time-series split} always trains on the past and validates on the future.
+
+\section{Search strategies}
+\subsection*{Grid search}
+List values for each hyperparameter and try \emph{every} combination. 3 values of $C$ $\times$ 4 values of $\gamma$ = 12 combinations, $\times$ 5 folds = 60 trainings. Simple and thorough, but the cost multiplies with every new hyperparameter.
+\subsection*{Random search}
+Pick a fixed number of random combinations from ranges or distributions. Surprisingly, it usually finds good settings faster, because often only one or two hyperparameters really matter, and random search tries many more distinct values of each.
+\fig[0.85]{c13_search}{Nine trials each. If only the x-axis setting matters, the grid tested just 3 of its values; random search tested 9.}
+\subsection*{Smarter searches}
+\begin{itemize}
+\item \term{Bayesian optimisation} (e.g. the Optuna library) builds a model of "settings $\to$ score" from earlier trials and picks the next trial where improvement looks most likely.
+\item \term{Successive halving} tries many settings on a little data, keeps the best half, gives them more data, and repeats.
+\end{itemize}
+\begin{memory}
+\textbf{"Grid is thorough, Random is efficient, Bayes is clever."} Start with random search over wide ranges (use log scales for $C$, $\gamma$, learning rate, $\lambda$), then zoom in.
+\end{memory}
+
+\section{Reading the curves}
+\fig[0.98]{c13_curves}{Left: the validation curve shows under- and overfitting as complexity grows. Right: the learning curve shows whether more data would help.}
+\begin{itemize}
+\item \textbf{Validation curve} (score vs one hyperparameter): pick the peak of the validation score. Training far above validation = overfitting.
+\item \textbf{Learning curve} (score vs amount of training data): if the two curves have met at a low score, the model is too simple (more data won't help; try a more complex model). If there is still a gap, more data would probably help.
+\end{itemize}
+
+\section{Avoiding data leakage}
+\begin{watchout}
+Any step that learns from data (scaling, filling missing values, PCA, feature selection) must be fitted \emph{inside} each cross-validation fold, using only that fold's training part. Wrap all steps in a \code{Pipeline}; then \code{GridSearchCV} handles it correctly. For a truly unbiased estimate of the whole tuning process, use \term{nested cross-validation}: an outer CV loop for evaluation, an inner one for tuning.
+\end{watchout}
+
+\section{Cheat sheet: the knobs that matter most}
+\begin{center}\small
+\begin{tabular}{p{3.3cm}p{5.3cm}p{6.2cm}}\toprule
+\thead{Model} & \thead{Most important hyperparameters} & \thead{Typical starting ranges}\\\midrule
+Ridge / Lasso & \code{alpha} & $10^{-3}$ to $10^{3}$ (log scale)\\
+Logistic regression & \code{C}, \code{penalty} & $10^{-3}$ to $10^{3}$; L2 or L1\\
+k-NN & \code{n\_neighbors}, \code{weights} & 1–50; uniform / distance\\
+Decision tree & \code{max\_depth}, \code{min\_samples\_leaf} & 2–20; 1–50\\
+SVM (RBF) & \code{C}, \code{gamma} & $10^{-2}$ to $10^{3}$; $10^{-4}$ to $10^{1}$\\
+Random forest & \code{n\_estimators}, \code{max\_features}, \code{min\_samples\_leaf} & 200–1000; sqrt, 0.3–0.7; 1–10\\
+Gradient boosting / XGBoost & \code{learning\_rate}, \code{n\_estimators}, \code{max\_depth}, \code{subsample} & 0.01–0.3 (with early stopping); 3–8; 0.6–1.0\\
+Neural network & learning rate, layers/neurons, \code{alpha}, batch size & $10^{-4}$ to $10^{-2}$; 1–3 layers of 32–256; $10^{-5}$ to $10^{-2}$\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item Hyperparameters are chosen, parameters are learned.
+\item Choose with validation data or k-fold cross-validation; touch the test set once.
+\item Grid search tries everything; random search is usually more efficient; Bayesian search learns where to look.
+\item Use validation and learning curves to diagnose under/overfitting.
+\item Put preprocessing in a Pipeline to avoid leakage.
+\end{itemize}
+\end{remember}
+
+\section{Project 11: Tuning for Diabetes Prediction}
+\projectcard{Medium}{Tuning for Diabetes Prediction}{Doctors want to estimate how a patient's diabetes will progress over a year. The data are noisy, so careless settings matter a lot.}{The Diabetes dataset: 442 real patients, 10 measurements (age, BMI, blood pressure, six blood tests), built into scikit-learn.}{A locked test set; k-fold cross-validation; grid search vs random search; validation curves; comparing tuned and default models honestly.}
+\input{gen/p11_tuning_code}
+\progoutput{out/p11_tuning.txt}
+\input{gen/p11_tuning_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item The default tree is \emph{worse than useless}: a CV $R^2$ of $-0.04$ means it does worse than always predicting the average. It memorised the training patients.
+\item Grid search tested 76 k-NN settings and found $k=21$ with distance weighting, raising CV $R^2$ from 0.35 to 0.42.
+\item Random search tested only 40 tree settings (a tiny fraction of all possibilities) and turned the useless tree into a reasonable one by forcing big leaves (\code{min\_samples\_leaf=52}).
+\item The final exam confirms it: tuned k-NN 0.43, tuned tree 0.37, default tree 0.00. (Timings will differ on your computer.) Medical data like these are genuinely hard to predict; tuning cannot create signal that is not there, but it stops us wasting the signal we have.
+\end{itemize}

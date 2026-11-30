@@ -1,0 +1,13 @@
+Messages x vocabulary: (32, 133)
+Prior P(spam) = 0.5
+SPAM  P(spam)=1.000  Claim your free cash prize now
+ham   P(spam)=0.337  Are you coming to football practice?
+SPAM  P(spam)=0.996  URGENT click to verify your account
+ham   P(spam)=0.046  Thanks, see you at lunch
+SPAM  P(spam)=0.999  Win a free holiday, reply now
+ham   P(spam)=0.011  Can you help me with homework tonight
+Accuracy: 1.0
+By hand: P(spam | 'free cash now') = 0.9946
+sklearn: 0.9946
+Spammiest words: ['now', 'free', 'claim', 'win', 'cash', 'prize', 'click', 'text']
+GaussianNB wine accuracy: 0.966

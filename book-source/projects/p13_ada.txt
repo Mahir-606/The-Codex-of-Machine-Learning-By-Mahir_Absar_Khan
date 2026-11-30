@@ -1,0 +1,49 @@
+##STEP Step 1 — Tools
+import numpy as np  #: Arrays.
+import matplotlib.pyplot as plt  #: Charts.
+from sklearn.datasets import make_classification  #: Generates a realistic classification dataset.
+from sklearn.model_selection import train_test_split  #: Splitting.
+from sklearn.tree import DecisionTreeClassifier  #: Our weak learner: a one-question tree (a "stump").
+from sklearn.ensemble import AdaBoostClassifier  #: scikit-learn's AdaBoost.
+##STEP Step 2 — Sensor readings from 2\,000 factory machines
+X, y = make_classification(n_samples=2000, n_features=8,  #: 2\,000 machines, 8 sensor readings each\dots
+    n_informative=5, n_redundant=1, flip_y=0.03,  #: \dots{}5 truly useful, 1 a mix of others; 3\% of labels are noisy\dots
+    class_sep=0.8, random_state=4)  #: \dots{}classes overlap a fair amount; fixed seed.
+sensors = ["temp", "vibration", "pressure", "rpm", "voltage", "noise_db", "oil", "humidity"]  #: Friendly names for the 8 columns.
+print("Machines that failed:", y.sum(), "of", len(y))  #: Label 1 = failed within a month.
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.3, random_state=0)  #: Split.
+##STEP Step 3 — How good is one stump on its own?
+stump = DecisionTreeClassifier(max_depth=1).fit(X_tr, y_tr)  #: A single yes/no question.
+print("One stump test accuracy:", round(stump.score(X_te, y_te), 3))  #: A weak learner: better than chance, far from great.
+##STEP Step 4 — AdaBoost by hand (10 rounds)
+yy = np.where(y_tr == 1, 1, -1)  #: AdaBoost's maths uses labels +1 / −1.
+w = np.full(len(yy), 1 / len(yy))  #: Every machine starts with the same weight, 1/n.
+stumps, alphas = [], []  #: Lists to store each round's stump and its say.
+for m in range(10):  #: Ten boosting rounds.
+    st = DecisionTreeClassifier(max_depth=1).fit(X_tr, yy, sample_weight=w)  #: Train a stump that pays more attention to heavy (hard) machines.
+    pred = st.predict(X_tr)  #: Its +1/−1 predictions.
+    err = w[pred != yy].sum()  #: Weighted error $\varepsilon$ = total weight of the mistakes.
+    alpha = 0.5 * np.log((1 - err) / err)  #: Its say: $\alpha = \frac12\ln\frac{1-\varepsilon}{\varepsilon}$.
+    w = w * np.exp(-alpha * yy * pred)  #: Mistakes ($y\cdot\hat y=-1$) get heavier, correct ones lighter.
+    w = w / w.sum()  #: Re-normalise so the weights add up to 1.
+    stumps.append(st); alphas.append(alpha)  #: Keep the stump and its say.
+    if m < 4:  #: Print the first few rounds\dots
+        print(f"round {m+1}: error={err:.3f} alpha={alpha:.3f} splits on {sensors[st.tree_.feature[0]]}")  #: \dots{}error, say and the sensor it asked about.
+F = sum(a * s.predict(X_te) for a, s in zip(alphas, stumps))  #: Final score = $\sum_m \alpha_m h_m(x)$, a weighted vote.
+print("Hand-made AdaBoost (10 stumps) accuracy:", round((np.sign(F) == np.where(y_te==1,1,-1)).mean(), 3))  #: Its sign is the class.
+##STEP Step 5 — scikit-learn AdaBoost with more rounds
+for lr in [1.0, 0.3]:  #: Compare two learning rates (how much each round's say is shrunk).
+    ada = AdaBoostClassifier(DecisionTreeClassifier(max_depth=1),  #: AdaBoost with stumps\dots
+        n_estimators=400, learning_rate=lr, random_state=0).fit(X_tr, y_tr)  #: \dots{}400 rounds.
+    curve = [np.mean(p == y_te) for p in ada.staged_predict(X_te)]  #: Test accuracy after 1, 2, \dots, 400 rounds.
+    plt.plot(range(1, 401), curve, label=f"learning rate {lr}")  #: Plot the learning curve.
+    print(f"lr={lr}: best test acc {max(curve):.3f} at round {int(np.argmax(curve))+1}, final {curve[-1]:.3f}")  #: Summarise it.
+plt.axhline(stump.score(X_te, y_te), ls=":", c="gray", label="one stump")  #: Reference line: a single stump.
+plt.xlabel("boosting rounds"); plt.ylabel("test accuracy"); plt.legend()  #: Labels.
+plt.title("AdaBoost: weak learners add up")  #: Title.
+#%FIG Test accuracy as stumps are added. A single stump scores about 70\%; a few hundred weighted stumps go far beyond it. A smaller learning rate learns more slowly but smoothly.
+plt.show()  #: Display.
+##STEP Step 6 — Which sensors matter?
+imp = ada.feature_importances_  #: Total (weighted) importance of each sensor across all stumps.
+for i in np.argsort(imp)[::-1][:4]:  #: The four most important\dots
+    print(f"{sensors[i]:<10} {imp[i]:.3f}")  #: \dots{}with their importance.

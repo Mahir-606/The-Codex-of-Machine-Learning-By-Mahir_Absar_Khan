@@ -1,0 +1,205 @@
+\chapter{Linear \& Polynomial Regression}\label{ch:linreg}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+Linear regression draws the \textbf{best straight line} through a cloud of points, so that we can read off a prediction for any new $x$.
+\end{bigidea}
+\begin{pictureit}
+Scatter some nails on a board and lay a stiff ruler across them. Each nail pulls the ruler toward itself with a little spring. When everything settles, the ruler sits in the spot where the total "pull" is smallest. That resting position is the regression line.
+\end{pictureit}
+
+\section{The model: a line with two knobs}
+\begin{keyformula}[Simple linear regression]
+\[\hat y = w\,x + b\]
+\begin{wherelist}[2]
+  \item[{$\hat y$}] \parbox[t]{\linewidth}{\raggedright the model's prediction}
+  \item[{$x$}] \parbox[t]{\linewidth}{\raggedright the input feature}
+  \item[{$w$}] \parbox[t]{\linewidth}{\raggedright weight = slope of the line}
+  \item[{$b$}] \parbox[t]{\linewidth}{\raggedright bias = intercept of the line}
+\end{wherelist}
+\end{keyformula}
+The model has two knobs (called \term{parameters}): the weight $w$ (slope) and the bias $b$ (intercept). Learning = turning these knobs until the line fits the data best.
+
+\subsection*{What does "best" mean? Residuals}
+For each point, the \term{residual} (error) is the vertical gap between the prediction and the truth: $e_i = \hat y_i - y_i$.
+\fig[0.62]{c3_resid}{Each orange stick is one error. A good line makes the sticks short overall.}
+
+\section{The cost function: Mean Squared Error}
+We combine all errors into one number, the \term{cost}. We square each error and average:
+\begin{keyformula}[Cost function (half Mean Squared Error)]
+\[J(w,b) = \frac{1}{2n}\sum_{i=1}^{n}\left(\hat y_i - y_i\right)^2 = \frac{1}{2n}\sum_{i=1}^{n}\left(w x_i + b - y_i\right)^2\]
+\begin{wherelist}[2]
+  \item[{$J(w,b)$}] \parbox[t]{\linewidth}{\raggedright cost of the line with slope $w$ and intercept $b$}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright number of training examples}
+  \item[{$i$}] \parbox[t]{\linewidth}{\raggedright index of an example ($1$ to $n$)}
+  \item[{$\hat y_i$}] \parbox[t]{\linewidth}{\raggedright prediction for example $i$}
+  \item[{$y_i$}] \parbox[t]{\linewidth}{\raggedright true value for example $i$}
+  \item[{$x_i$}] \parbox[t]{\linewidth}{\raggedright feature value of example $i$}
+  \item[{$\sum_{i=1}^{n}$}] \parbox[t]{\linewidth}{\raggedright add up over all examples}
+  \item[{$\frac{1}{2n}$}] \parbox[t]{\linewidth}{\raggedright average, halved so the derivative is tidy}
+  \item[{$(\cdot)^2$}] \parbox[t]{\linewidth}{\raggedright square of the error}
+\end{wherelist}
+\end{keyformula}
+Why square?
+\begin{enumerate}[label=\arabic*.]
+\item Errors above and below the line would cancel out if we just added them. Squares are always positive.
+\item Squaring punishes a big miss much more than a small one ($10^2 = 100$ but $2^2 = 4$).
+\item The squared cost is a smooth bowl, so calculus (derivatives) works nicely.
+\end{enumerate}
+The $\frac12$ is only for convenience: when we take the derivative, the 2 from the square cancels it.
+\fig[0.98]{c3_bowl}{Every possible pair $(w,b)$ gives a cost. Together they form a bowl. The best line is at the bottom; gradient descent walks there step by step.}
+
+\section{Way 1: solve it exactly (the formula)}
+For a single feature, calculus gives a direct answer, called \term{ordinary least squares}:
+\begin{keyformula}[Least-squares line]
+\[w = \frac{\sum (x_i-\bar x)(y_i-\bar y)}{\sum (x_i-\bar x)^2}\qquad\qquad b = \bar y - w\,\bar x\]
+\begin{wherelist}[2]
+  \item[{$w$}] \parbox[t]{\linewidth}{\raggedright best slope}
+  \item[{$b$}] \parbox[t]{\linewidth}{\raggedright best intercept}
+  \item[{$x_i,\ y_i$}] \parbox[t]{\linewidth}{\raggedright feature and true value of example $i$}
+  \item[{$\bar x$}] \parbox[t]{\linewidth}{\raggedright mean of all $x$ values (``x-bar'')}
+  \item[{$\bar y$}] \parbox[t]{\linewidth}{\raggedright mean of all $y$ values}
+  \item[{$\sum$}] \parbox[t]{\linewidth}{\raggedright add up over all examples}
+\end{wherelist}
+\end{keyformula}
+($\bar x$ and $\bar y$ are the means.) In words: the slope is "how much $x$ and $y$ move \emph{together}" divided by "how much $x$ moves on its own".
+\begin{worked}
+Points: $(1,2),\ (2,3),\ (3,5),\ (4,6)$. Means: $\bar x = 2.5,\ \bar y = 4$.\\[2pt]
+\begin{tabular}{cccccc}
+$x$ & $y$ & $x-\bar x$ & $y-\bar y$ & $(x-\bar x)(y-\bar y)$ & $(x-\bar x)^2$\\\hline
+1 & 2 & $-1.5$ & $-2$ & $3.0$ & $2.25$\\
+2 & 3 & $-0.5$ & $-1$ & $0.5$ & $0.25$\\
+3 & 5 & $0.5$ & $1$ & $0.5$ & $0.25$\\
+4 & 6 & $1.5$ & $2$ & $3.0$ & $2.25$\\\hline
+ & & & \textbf{sum} & $\mathbf{7.0}$ & $\mathbf{5.0}$
+\end{tabular}\\[3pt]
+$w = 7/5 = 1.4$,\quad $b = 4 - 1.4\times2.5 = 0.5$.\quad The line is $\hat y = 1.4x + 0.5$.\\
+Predictions: $1.9,\ 3.3,\ 4.7,\ 6.1$. Errors: $-0.1,\ 0.3,\ -0.3,\ 0.1$. MSE $=(0.01+0.09+0.09+0.01)/4 = 0.05$. Tiny!
+\end{worked}
+
+\section{Way 2: gradient descent}
+For big datasets or complicated models there is no neat formula, so we roll downhill (Chapter~\ref{ch:math}). We need the slope of $J$ in each direction. Using the chain rule:
+\begin{keyformula}[Gradients of the MSE cost]
+\[\frac{\partial J}{\partial w} = \frac{1}{n}\sum_{i=1}^{n}(\hat y_i - y_i)\,x_i \qquad\qquad \frac{\partial J}{\partial b} = \frac{1}{n}\sum_{i=1}^{n}(\hat y_i - y_i)\]
+\begin{wherelist}[2]
+  \item[{$\frac{\partial J}{\partial w}$}] \parbox[t]{\linewidth}{\raggedright slope of the cost in the $w$ direction}
+  \item[{$\frac{\partial J}{\partial b}$}] \parbox[t]{\linewidth}{\raggedright slope of the cost in the $b$ direction}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright number of examples}
+  \item[{$\hat y_i - y_i$}] \parbox[t]{\linewidth}{\raggedright error on example $i$ (guess minus truth)}
+  \item[{$x_i$}] \parbox[t]{\linewidth}{\raggedright feature value of example $i$}
+\end{wherelist}
+\end{keyformula}
+Then repeat: $w \leftarrow w - \alpha\frac{\partial J}{\partial w}$ and $b \leftarrow b - \alpha\frac{\partial J}{\partial b}$.
+\begin{worked}
+Same four points, start at $w=0,\ b=0$, learning rate $\alpha = 0.1$.\\
+Predictions are all $0$, so errors $\hat y - y = -2, -3, -5, -6$. Cost $J = \frac{4+9+25+36}{2\times4} = 9.25$.\\
+$\frac{\partial J}{\partial w} = \frac{(-2)(1)+(-3)(2)+(-5)(3)+(-6)(4)}{4} = \frac{-47}{4} = -11.75$,\qquad $\frac{\partial J}{\partial b} = \frac{-16}{4} = -4$.\\
+Update: $w = 0 - 0.1(-11.75) = 1.175$,\quad $b = 0 - 0.1(-4) = 0.4$.\\
+New cost: $J \approx 0.276$. One step took the cost from $9.25$ to $0.28$; more steps lead to $w=1.4,\ b=0.5$.
+\end{worked}
+
+\section{Many features: multiple linear regression}
+Real prices depend on size \emph{and} bedrooms \emph{and} age\dots{} We simply give each feature its own weight:
+\begin{keyformula}[Multiple linear regression]
+\[\hat y = w_1x_1 + w_2x_2 + \dots + w_dx_d + b = \mathbf{w}\cdot\mathbf{x} + b \qquad\text{for all rows at once: } \hat{\mathbf{y}} = X\mathbf{w}\]
+\begin{wherelist}[2]
+  \item[{$\hat y$}] \parbox[t]{\linewidth}{\raggedright prediction for one example}
+  \item[{$x_1,\dots,x_d$}] \parbox[t]{\linewidth}{\raggedright the $d$ features of that example}
+  \item[{$w_1,\dots,w_d$}] \parbox[t]{\linewidth}{\raggedright one weight per feature}
+  \item[{$d$}] \parbox[t]{\linewidth}{\raggedright number of features}
+  \item[{$b$}] \parbox[t]{\linewidth}{\raggedright bias (intercept)}
+  \item[{$\mathbf{w},\ \mathbf{x}$}] \parbox[t]{\linewidth}{\raggedright the weights and features as vectors}
+  \item[{$\hat{\mathbf{y}}$}] \parbox[t]{\linewidth}{\raggedright vector of predictions for all $n$ rows}
+  \item[{$X$}] \parbox[t]{\linewidth}{\raggedright data matrix: $n$ rows (examples) $\times$ $d$ columns (features)}
+\end{wherelist}
+\end{keyformula}
+Instead of a line, this is a flat \emph{plane} (or a "hyperplane" in more dimensions). Each weight has a clear meaning: \emph{"if this feature goes up by 1 and everything else stays the same, the prediction changes by $w_j$."} For example, $w_{\text{age}} = -1.5$ means each extra year of age lowers the price by \$1\,500.
+
+The exact solution in matrix form is the \term{normal equation} (with a column of 1s in $X$ for the bias):
+\[\mathbf{w} = (X^\top X)^{-1}X^\top\mathbf{y}\]
+\begin{wherelist}[2]
+  \item[{$\mathbf{w}$}] \parbox[t]{\linewidth}{\raggedright all weights (and the bias) as one vector}
+  \item[{$X$}] \parbox[t]{\linewidth}{\raggedright data matrix, with an extra column of 1s for the bias}
+  \item[{$X^\top$}] \parbox[t]{\linewidth}{\raggedright transpose of $X$}
+  \item[{$(\cdot)^{-1}$}] \parbox[t]{\linewidth}{\raggedright matrix inverse (the matrix version of dividing)}
+  \item[{$\mathbf{y}$}] \parbox[t]{\linewidth}{\raggedright vector of true values}
+\end{wherelist}
+
+scikit-learn's \code{LinearRegression} uses this kind of direct solution; for huge data, gradient descent is used instead.
+
+\section{Polynomial regression: bending the line}
+What if the data curve? We keep the same machinery but invent new features: $x^2$, $x^3$, \dots
+\begin{keyformula}[Polynomial regression of degree $d$]
+\[\hat y = b + w_1x + w_2x^2 + \dots + w_dx^d\]
+\begin{wherelist}[2]
+  \item[{$\hat y$}] \parbox[t]{\linewidth}{\raggedright prediction}
+  \item[{$x$}] \parbox[t]{\linewidth}{\raggedright the single input feature}
+  \item[{$x^2, x^3,\dots$}] \parbox[t]{\linewidth}{\raggedright powers of $x$, used as extra features}
+  \item[{$w_1,\dots,w_d$}] \parbox[t]{\linewidth}{\raggedright one weight per power}
+  \item[{$d$}] \parbox[t]{\linewidth}{\raggedright degree: the highest power used}
+  \item[{$b$}] \parbox[t]{\linewidth}{\raggedright bias (intercept)}
+\end{wherelist}
+\end{keyformula}
+It is still called "linear" regression because the prediction is a weighted \emph{sum} of features; we just added curved features. With two original features $x_1, x_2$ and degree 2 we would also add $x_1^2,\ x_2^2$ and the interaction $x_1x_2$.
+\fig[0.62]{c3_poly}{A degree-2 curve follows the bend that a straight line misses.}
+\begin{watchout}
+High degrees overfit (remember the wiggly degree-14 curve in Chapter~\ref{ch:intro}). Pick the degree by checking test or validation error, not training error. Also scale features first: $x^5$ can be enormous.
+\end{watchout}
+
+\section{Regularisation: Ridge, Lasso and Elastic Net}
+When there are many features, weights can grow wild and the model overfits. \term{Regularisation} adds a "penalty for big weights" to the cost:
+\begin{keyformula}[Regularised costs]
+\[\textbf{Ridge (L2): } J = \text{MSE} + \lambda\sum_j w_j^2 \qquad \textbf{Lasso (L1): } J = \text{MSE} + \lambda\sum_j |w_j|\]
+\[\textbf{Elastic Net: } J = \text{MSE} + \lambda_1\sum_j|w_j| + \lambda_2\sum_j w_j^2\]
+\begin{wherelist}[2]
+  \item[{$J$}] \parbox[t]{\linewidth}{\raggedright the regularised cost}
+  \item[{MSE}] \parbox[t]{\linewidth}{\raggedright mean squared error of the predictions}
+  \item[{$\lambda$}] \parbox[t]{\linewidth}{\raggedright penalty strength (``lambda''; \code{alpha} in scikit-learn)}
+  \item[{$w_j$}] \parbox[t]{\linewidth}{\raggedright the $j$-th weight (the bias is not penalised)}
+  \item[{$\sum_j$}] \parbox[t]{\linewidth}{\raggedright add up over all weights}
+  \item[{$w_j^2$}] \parbox[t]{\linewidth}{\raggedright squared weight (L2 penalty)}
+  \item[{$|w_j|$}] \parbox[t]{\linewidth}{\raggedright absolute value of the weight (L1 penalty)}
+  \item[{$\lambda_1,\lambda_2$}] \parbox[t]{\linewidth}{\raggedright strengths of the L1 and L2 parts}
+\end{wherelist}
+\end{keyformula}
+$\lambda$ (lambda; called \code{alpha} in scikit-learn) sets how strong the penalty is. $\lambda = 0$ is ordinary regression; a huge $\lambda$ squashes all weights to zero.
+\fig[1.0]{c3_ridge}{Ten weights of a diabetes model as the penalty grows. Lasso switches features off completely, so it also \emph{selects} features.}
+\begin{memory}
+\textbf{"Ridge Reduces, Lasso Leaves out."} Ridge shrinks every weight a bit; Lasso drives useless weights exactly to zero.
+\end{memory}
+
+\section{When to use it}
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Very fast, simple and easy to explain. & Assumes a straight-line (or chosen-curve) relationship.\\
+Weights tell you how each feature matters. & Sensitive to outliers (squares make them loud).\\
+A great first "baseline" model. & Correlated features make weights unstable (use Ridge).\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item Model: $\hat y = \mathbf{w}\cdot\mathbf{x}+b$. Cost: $J = \frac{1}{2n}\sum(\hat y - y)^2$.
+\item Solve exactly (least squares / normal equation) or with gradient descent: $w \leftarrow w - \alpha\frac1n\sum(\hat y-y)x$.
+\item Polynomial regression = linear regression on $x, x^2, x^3, \dots$
+\item Ridge (L2) shrinks weights; Lasso (L1) can zero them out.
+\item Judge the fit with $R^2$ and RMSE on test data.
+\end{itemize}
+\end{remember}
+
+\section{Project 1: House Price Predictor}
+\projectcard{Easy}{House Price Predictor}{A family wants to know a fair price for a house before buying. Can we estimate price from size?}{60 houses with size and price (generated with a hidden rule plus random noise, so we can check whether the model rediscovers the rule).}{Gradient descent written by hand; scikit-learn's \code{LinearRegression}; making predictions; polynomial regression; the $R^2$ score.}
+\input{gen/p01_house_code}
+\progoutput{out/p01_house.txt}
+\input{gen/p01_house_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item The cost fell from about 50\,852 to 175: gradient descent did its job.
+\item Our hand-written code and scikit-learn found the \emph{same} line, price $= 25.8 + 1.793\times$size. The hidden rule was $30 + 1.8\times$size, so the model rediscovered it closely despite the noise.
+\item $R^2 = 0.967$: the line explains about 97\% of the variation in price.
+\item A 120\,m\textsuperscript{2} house is predicted at about \$241\,000.
+\item For the curved "distance from centre" data, a straight line scores only $R^2=0.754$, a parabola (degree 2) jumps to $0.966$, and degree 3 adds almost nothing. Choose the simplest model that does the job: degree 2.
+\end{itemize}
+\textbf{Try it yourself:} change \code{lr} to \code{1.5} and watch the cost explode; change it to \code{0.001} and see it crawl.

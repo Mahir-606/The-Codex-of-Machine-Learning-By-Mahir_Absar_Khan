@@ -1,0 +1,114 @@
+\chapter{k-Means Clustering}\label{ch:kmeans}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+k-Means splits unlabelled data into $k$ groups. Each group has a \textbf{centre} (centroid), and every point belongs to the centre nearest to it. The algorithm moves the centres around until each one sits in the middle of its own crowd.
+\end{bigidea}
+\begin{pictureit}
+At a party, $k$ snack tables are placed at random. Guests walk to the nearest table. Then each table is moved to the middle of the guests standing around it. Some guests now find a different table closer and switch. After a few rounds nobody moves: the party has organised itself into $k$ groups.
+\end{pictureit}
+This is \emph{unsupervised} learning: there are no right answers to learn from, only structure to discover.
+
+\section{The algorithm}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item Choose $k$ and place $k$ starting centres.
+\item \textbf{Assign}: each point joins its nearest centre.
+\item \textbf{Update}: move each centre to the mean (average position) of its points.
+\item Repeat steps 2–3 until the assignments stop changing.
+\end{enumerate}
+\fig[1.0]{c9_steps}{k-Means in action. Two simple moves, repeated, find the three groups.}
+\begin{memory}
+\textbf{"Assign, Average, Again."}
+\end{memory}
+
+\section{What k-Means is optimising}
+\begin{keyformula}[Inertia, or Within-Cluster Sum of Squares (WCSS)]
+\[J = \sum_{j=1}^{k}\ \sum_{\mathbf{x}\,\in\,C_j}\lVert\mathbf{x} - \boldsymbol\mu_j\rVert^2\]
+\begin{wherelist}[2]
+  \item[{$J$}] \parbox[t]{\linewidth}{\raggedright inertia (within-cluster sum of squares)}
+  \item[{$k$}] \parbox[t]{\linewidth}{\raggedright number of clusters}
+  \item[{$j$}] \parbox[t]{\linewidth}{\raggedright cluster index}
+  \item[{$C_j$}] \parbox[t]{\linewidth}{\raggedright the set of points in cluster $j$}
+  \item[{$\mathbf{x}\in C_j$}] \parbox[t]{\linewidth}{\raggedright ``each point $\mathbf{x}$ belonging to cluster $j$''}
+  \item[{$\boldsymbol\mu_j$}] \parbox[t]{\linewidth}{\raggedright centre (mean) of cluster $j$}
+  \item[{$\lVert\mathbf{x}-\boldsymbol\mu_j\rVert^2$}] \parbox[t]{\linewidth}{\raggedright squared distance from point to centre}
+\end{wherelist}
+\end{keyformula}
+$C_j$ is cluster $j$ and $\boldsymbol\mu_j$ its centre. $J$ adds up the squared distance from every point to its own centre: small $J$ means tight clusters. The assign step can only lower $J$ (each point picks a closer centre), and so can the update step (the mean is the point that minimises squared distances). So $J$ keeps going down until it stops, and the algorithm always finishes.
+\begin{worked}
+Points on a line: $1,\ 2,\ 6,\ 8,\ 9$. $k=2$, starting centres $c_1 = 1$, $c_2 = 2$.\\[2pt]
+\textbf{Round 1.} Assign: $\{1\}\to c_1$; $\{2, 6, 8, 9\}\to c_2$. Update: $c_1 = 1$, $c_2 = (2+6+8+9)/4 = 6.25$.\\
+\textbf{Round 2.} Assign: point 2 is now closer to $c_1$ (distance 1) than to $c_2$ (4.25), so $\{1, 2\}\to c_1$; $\{6, 8, 9\}\to c_2$.\\
+Update: $c_1 = 1.5$, $c_2 = 23/3 \approx 7.67$.\\
+\textbf{Round 3.} Nobody switches. Done.\\[2pt]
+Inertia $= (0.5^2+0.5^2) + (1.67^2+0.33^2+1.33^2) = 0.5 + 4.67 = 5.17$.
+\end{worked}
+
+\section{Starting well: k-Means++}
+k-Means only finds a \emph{local} best answer: bad starting centres can give bad clusters. Two standard fixes:
+\begin{itemize}
+\item \term{k-Means++} picks starting centres that are spread out: the first at random, each next one far from those already chosen (a point is picked with probability proportional to its squared distance to the nearest chosen centre).
+\item Run the whole algorithm several times (\code{n\_init=10}) and keep the run with the lowest inertia.
+\end{itemize}
+scikit-learn does both by default.
+
+\section{Choosing $k$}
+\fig[0.98]{c9_elbow}{Inertia always falls as $k$ grows, but after the right $k$ it falls only slowly: look for the bend. The silhouette score peaks at the best $k$.}
+\subsection*{The elbow method}
+Plot inertia against $k$. Adding clusters always helps a little, but after the natural number of groups the improvement suddenly becomes small. The bend in the curve is the "elbow".
+\subsection*{The silhouette score}
+For each point, compare how close it is to its own cluster with how close it is to the next-nearest cluster:
+\begin{keyformula}[Silhouette of one point]
+\[s = \frac{b - a}{\max(a, b)}\]
+\[a = \text{mean distance to own cluster},\qquad b = \text{mean distance to nearest other cluster}\]
+\begin{wherelist}[2]
+  \item[{$s$}] \parbox[t]{\linewidth}{\raggedright silhouette of one point, from $-1$ to $1$}
+  \item[{$a$}] \parbox[t]{\linewidth}{\raggedright mean distance to the other points of its own cluster}
+  \item[{$b$}] \parbox[t]{\linewidth}{\raggedright mean distance to the points of the nearest other cluster}
+  \item[{$\max(a,b)$}] \parbox[t]{\linewidth}{\raggedright the larger of $a$ and $b$}
+\end{wherelist}
+\end{keyformula}
+$s$ is between $-1$ and $1$: near 1 = well placed, near 0 = on a border, negative = probably in the wrong cluster. Average it over all points and choose the $k$ with the highest value.
+\begin{worked}
+A point is on average 1.0 away from its clustermates and 4.0 away from the nearest other cluster: $s = (4-1)/4 = 0.75$. Comfortably placed.
+\end{worked}
+
+\section{Limitations}
+\begin{itemize}
+\item You must choose $k$ in advance.
+\item It assumes round, similar-sized clusters, because it uses distance to a centre. Long or curved shapes get chopped up (see the first figure of Chapter~\ref{ch:dbscan}).
+\item Outliers drag centres away; every point is forced into some cluster.
+\item Scale your features first: distances again.
+\end{itemize}
+Relatives: \term{Mini-batch k-Means} uses small random batches for huge datasets; \term{k-Medoids} uses real data points as centres, which is more robust to outliers.
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Simple, fast, works on millions of points. & Need to pick $k$.\\
+Easy to interpret: each cluster has a "typical" member (its centre). & Only round, similar-sized blobs; sensitive to outliers and scale.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item Repeat: assign each point to its nearest centre, move each centre to the mean of its points.
+\item It minimises inertia $\sum\lVert\mathbf{x}-\boldsymbol\mu\rVert^2$ and always converges (to a local minimum).
+\item Use k-Means++ and several restarts. Choose $k$ with the elbow or the silhouette $(b-a)/\max(a,b)$.
+\item Best for round, similar-sized clusters on scaled data.
+\end{itemize}
+\end{remember}
+
+\section{Project 7: Customer Segmentation}
+\projectcard{Medium}{Mall Customer Segments}{A shopping mall wants to understand its customers so it can send the right offers to the right people, but nobody has labelled the customers.}{500 shoppers with annual income and a spending score (1–100), generated from five hidden shopper types.}{Scaling; elbow and silhouette to pick $k$; cluster profiles with pandas; turning clusters into business segments; plotting.}
+\input{gen/p07_customers_code}
+\progoutput{out/p07_customers.txt}
+\input{gen/p07_customers_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item The silhouette score climbs to 0.71 at $k=5$ and then falls, and the elbow bends at 5: both methods agree on five groups.
+\item The cluster profiles recover the five hidden shopper types almost exactly (for example, $\approx$\$91k income with spending 82).
+\item The naming step turns numbers into actions: "High-income savers" might like premium-quality messages, while "Low-income big spenders" might respond to discounts and loyalty points.
+\item No labels were used at any point: the structure came from the data alone.
+\end{itemize}

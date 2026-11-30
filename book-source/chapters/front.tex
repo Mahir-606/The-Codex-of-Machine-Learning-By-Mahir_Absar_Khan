@@ -1,0 +1,206 @@
+\frontmatter
+\pdfbookmark[0]{Front Cover}{cover}
+% ---------------- FRONT COVER ----------------
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+\node[inner sep=0] at (current page.center) {\includegraphics[width=\paperwidth,height=\paperheight]{cover_front.jpg}};
+\end{tikzpicture}
+\newpage
+
+% ---------------- HALF-TITLE ----------------
+\thispagestyle{empty}
+\begin{center}
+\vspace*{7cm}
+{\cinzel\LARGE\color{inksoft} The Codex of}\\[0.4cm]
+{\cinzeldeco\fontsize{30}{36}\selectfont\color{ink} Machine Learning}\\[0.8cm]
+\pgfornament[width=4cm,color=sanguine]{84}
+\vfill
+\end{center}
+\newpage
+
+% ---------------- TITLE PAGE ----------------
+\thispagestyle{empty}
+\begin{center}
+\vspace*{2.0cm}
+\pgfornament[width=8cm,color=sanguine]{88}\\[1.1cm]
+{\cinzel\Large\color{inksoft} THE CODEX OF}\\[0.4cm]
+{\cinzeldeco\fontsize{38}{44}\selectfont\color{ink} Machine Learning}\\[0.9cm]
+{\fell\itshape\Large\color{sanguinedark} Theory, Mathematics and Projects\\[2pt] for Sixteen Classic Models}\\[1.0cm]
+\pgfornament[width=8cm,color=sanguine,symmetry=h]{88}\\[2.2cm]
+{\cinzel\huge\color{ink} Mahir Absar Khan}\\[2.4cm]
+\begin{minipage}{0.8\textwidth}\centering\normalsize\color{inksoft}
+Linear \& Polynomial Regression \ $\cdot$ \ Logistic Regression \ $\cdot$ \ k-Nearest Neighbours \ $\cdot$ \ Naive Bayes \ $\cdot$ \ Decision Trees \ $\cdot$ \ Support Vector Machines \ $\cdot$ \ k-Means \ $\cdot$ \ DBSCAN \ $\cdot$ \ PCA \ $\cdot$ \ Neural Networks \ $\cdot$ \ Hyperparameter Tuning \ $\cdot$ \ Random Forests \ $\cdot$ \ AdaBoost \ $\cdot$ \ Gradient Boosting \ $\cdot$ \ XGBoost \ $\cdot$ \ Stacking
+\end{minipage}
+\vfill
+{\fellsc\large\color{sanguinedark} First Edition \ $\cdot$ \ 2026}
+\end{center}
+\newpage
+
+% ---------------- COPYRIGHT PAGE ----------------
+\thispagestyle{empty}
+\pdfbookmark[0]{Copyright}{copyright}
+\vspace*{\fill}
+{\small\color{inksoft}\setlength{\parskip}{0.6em}
+\textit{The Codex of Machine Learning: Theory, Mathematics and Projects for Sixteen Classic Models}
+
+Copyright \textcopyright\ 2026 Mahir Absar Khan. All rights reserved.
+
+No part of this book may be reproduced, stored in a retrieval system, or transmitted in any form or by any means — electronic, mechanical, photocopying, recording or otherwise — without the prior written permission of the author, except for brief quotations used in reviews and scholarly works. The example programs that accompany this book may be used and adapted freely for learning.
+
+The information in this book is provided for educational purposes. The author has taken care in its preparation but makes no warranty of any kind and accepts no liability for errors, omissions, or consequences arising from the use of the information or programs it contains. Several projects use simulated data; projects on medical and financial topics are teaching illustrations only and are not medical, financial or professional advice.
+
+Python is a registered trademark of the Python Software Foundation. scikit-learn, NumPy, pandas, Matplotlib and XGBoost are open-source projects of their respective communities. All other names are used for identification only.
+
+The quotation on the epigraph page is from the notebooks of Leonardo da Vinci in the public-domain English translation by Jean Paul Richter (1883). Cover and interior illustrations are original works created for this book.
+
+Typeset with XeLaTeX in Liberation Serif, IM FELL English and Cinzel. Figures drawn with Matplotlib and TikZ.
+
+First edition, 2026.\par}
+\newpage
+
+% ---------------- DEDICATION ----------------
+\thispagestyle{empty}
+\pdfbookmark[0]{Dedication}{dedication}
+\vspace*{6.5cm}
+\begin{center}
+\pgfornament[width=3cm,color=sanguine]{84}\\[1cm]
+{\fell\itshape\LARGE\color{ink} To every student\\[4pt] who was ever told that mathematics was not for them.\\[10pt] It always was.}\\[1cm]
+\pgfornament[width=3cm,color=sanguine,symmetry=h]{84}
+\end{center}
+\newpage
+
+% ---------------- EPIGRAPH ----------------
+\thispagestyle{empty}
+\pdfbookmark[0]{Epigraph}{epigraph}
+\vspace*{7.5cm}
+\begin{center}
+\begin{minipage}{0.7\textwidth}\centering
+{\fell\itshape\huge\color{ink} \textquotedblleft Experience never errs;\\[4pt] it is only your judgments that err.\textquotedblright}\\[1.0cm]
+{\fellsc\Large\color{sanguinedark} — Leonardo da Vinci}\\[3pt]
+{\fell\itshape\normalsize\color{inksoft} The Notebooks, tr. J. P. Richter}
+\end{minipage}\\[1.6cm]
+\begin{minipage}{0.62\textwidth}\centering\small\color{inksoft}
+Five centuries later, it is still the first rule of machine learning:\\ trust the data, and keep testing your assumptions against it.
+\end{minipage}
+\end{center}
+\newpage
+
+% ---------------- CONTENTS ----------------
+\chapter*{Contents}\label{toc}\markboth{Contents}{}
+\pdfbookmark[0]{Contents}{toc}
+{\setcounter{tocdepth}{0}\makeatletter\@starttoc{toc}\makeatother}
+
+% ---------------- PREFACE ----------------
+\chapter*{Preface}\addcontentsline{toc}{chapter}{Preface}\markboth{Preface}{}
+Most people meet machine learning in one of two ways. Either they are handed a library and told to call \code{fit()} and \code{predict()}, with no idea what happens in between, or they open a textbook and drown in a page of Greek letters before the first idea has been explained. I wrote this book for the people in between: curious readers who want to \emph{understand} how these models work, and also want to \emph{use} them on real problems.
+
+The inspiration came from Leonardo da Vinci's notebooks. Leonardo did not separate art from science. To understand how a bird flies, he drew wings again and again from every angle, wrote notes in the margins, and tested his ideas with models. That is how I believe machine learning should be learned too: look closely, draw the picture, work through a small example by hand, and then build something real.
+
+So every chapter in this codex follows the same path. It starts with the big idea in plain words and an everyday comparison. Then the mathematics is built one small step at a time, with every symbol explained, so that a high-school student can follow it. Worked examples use numbers small enough to check with a pencil. Each chapter ends with a summary and a memory hook to help the ideas stay, and with a complete project in Python where every single line of code is explained beside it.
+
+The book covers sixteen classic models and techniques: linear and polynomial regression, logistic and softmax regression, k-nearest neighbours, naive Bayes, decision trees, support vector machines, k-means, DBSCAN, principal component analysis, neural networks, hyperparameter tuning, random forests, AdaBoost, gradient boosting, XGBoost and stacking. These are the foundations on which almost everything else in machine learning is built. Once you understand why a sigmoid squashes, why log-loss punishes confident mistakes, and why gradient descent walks downhill, newer methods stop looking like magic.
+
+You do not need any background beyond school arithmetic. Chapter~\ref{ch:math} gathers every mathematical tool the book uses. If you already know the basics, feel free to jump straight to the model you need: each chapter stands on its own, and the clickable map and cheat sheet will help you move around.
+
+The projects are deliberately varied: houses and hospitals, flowers and factories, taxis, bicycles, credit cards and phone contracts. Some use real datasets that ship with scikit-learn; others use carefully simulated data, which has a hidden advantage: because we know the true rule behind the data, we can check whether the model really discovered it. Every project uses a fixed random seed, so the numbers you see when you run the code will match the book.
+
+Machine learning is now part of how we plan supply chains, run factories and care for patients — the areas I work in every day. I hope this codex gives you not only the tools, but also the confidence to look inside them.
+
+\vspace{0.8cm}
+\hfill\begin{minipage}{6cm}\centering
+{\fell\itshape\large Mahir Absar Khan}\\
+{\small\color{inksoft} 2026}
+\end{minipage}
+
+% ---------------- ACKNOWLEDGEMENTS ----------------
+\chapter*{Acknowledgements}\addcontentsline{toc}{chapter}{Acknowledgements}\markboth{Acknowledgements}{}
+No book is written alone. I am grateful to my colleagues and mentors at the Computational Intelligence and Operations Laboratory, whose questions, discussions and high standards shaped how I think about machine learning and how I try to explain it.
+
+This book stands on the shoulders of the open-source community. NumPy, pandas, Matplotlib, scikit-learn and XGBoost are built and maintained by thousands of volunteers, and they have made it possible for anyone with a laptop to learn and practise machine learning. The \LaTeX\ and TikZ communities made it possible to typeset and draw it.
+
+I thank the students and readers whose confusion, curiosity and honest questions taught me where explanations fail and how they can be made clearer. Any errors that remain are my own.
+
+Finally, my deepest thanks go to my family, for their patience, encouragement and unfailing support.
+
+% ---------------- HOW TO READ ----------------
+\chapter*{How to Read This Codex}\addcontentsline{toc}{chapter}{How to Read This Codex}
+\markboth{How to Read This Codex}{}
+Leonardo da Vinci learned by looking closely, sketching, and asking "why?" over and over. This book is written in the same spirit: every idea comes with a picture, an everyday comparison, a worked example you can check with a pencil, and a real program you can run.
+
+\textbf{Every model chapter follows the same path}, so you always know where you are:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item \textbf{The big idea} in one or two sentences, and a picture from everyday life.
+\item \textbf{The mathematics}, one small step at a time, with every symbol explained.
+\item \textbf{Worked examples by hand} with small numbers.
+\item \textbf{Strengths, weaknesses} and a \textbf{chapter summary} to memorise.
+\item \textbf{A complete project} with real output. Every line of code has its meaning written right beside it.
+\end{enumerate}
+
+\textbf{The coloured boxes} mean the same thing everywhere:
+\begin{bigidea}The one idea to remember from the section.\end{bigidea}
+\begin{pictureit}An everyday story that makes the idea feel obvious.\end{pictureit}
+\begin{keyformula}[Key Formula]\[\text{the formulas worth knowing by heart}\]\end{keyformula}
+\begin{worked}A calculation with small numbers that you can follow with a pencil.\end{worked}
+\begin{memory}A short phrase or trick to help you remember.\end{memory}
+\begin{watchout}A common mistake and how to avoid it.\end{watchout}
+\begin{remember}The whole chapter in a few lines — perfect for revision.\end{remember}
+
+\textbf{Projects} come in three levels:\par\smallskip
+\levelbadge{Easy} first steps\qquad \levelbadge{Medium} a full workflow\qquad \levelbadge{Hard} several techniques combined.\par\smallskip
+ You can run every project with Python and the libraries listed in Chapter~\ref{ch:intro}. Each uses a fixed random seed, so your numbers will match the book's (charts will look plainer, because the book uses its own parchment style; timings will differ by computer).
+
+\textbf{Navigating}: everything in the table of contents, the map on the next pages, and every chapter's "In this chapter" box is clickable. The \textcolor{sanguine}{\fellsc Contents\,\ding{43}} link at the top right of every page brings you back to the contents. Your PDF reader's bookmarks panel shows the full outline too.
+
+\textbf{If maths feels rusty}, read Chapter~\ref{ch:math} first; it gives you every tool the later chapters use. If you are in a hurry, the \hyperref[ch:cheat]{Codex Cheat Sheet} at the end collects every key formula on a few pages, and the \hyperref[ch:symbols]{Symbol Dictionary} explains every symbol. Under every formula you will also find a small \textit{where} key that names each of its symbols.
+
+% ---------------- MAP ----------------
+\chapter*{Map of the Codex}\addcontentsline{toc}{chapter}{Map of the Codex}\markboth{Map of the Codex}{}
+\note{Click any box to jump to its chapter.}
+\begin{center}
+\begin{tikzpicture}[ch/.style={box,text width=31mm,minimum height=11mm,font=\footnotesize,align=center},
+   hd/.style={font=\cinzel\bfseries\footnotesize,text=sanguine,align=center}]
+\hyphenpenalty=10000
+\def\L#1#2{\hyperref[#1]{\textcolor{ink}{#2}}}
+\def\dy{1.45}
+\node[hd] at (0,0) {I. Foundations};
+\node[ch] at (0,-1*\dy) {\L{ch:intro}{1 \ What is Machine Learning?}};
+\node[ch] at (0,-2*\dy) {\L{ch:math}{2 \ The Math Toolkit}};
+\node[hd] at (4.05,0) {II. Supervised};
+\foreach \y/\lab/\t in {1/ch:linreg/3 \ Linear \& Polynomial Regression,2/ch:logreg/4 \ Logistic Regression,3/ch:knn/5 \ k-Nearest Neighbours,4/ch:nb/6 \ Naive Bayes,5/ch:tree/7 \ Decision Trees,6/ch:svm/8 \ Support Vector Machines}
+  \node[ch,fill=lapis!8] at (4.05,-\y*\dy) {\L{\lab}{\t}};
+\node[hd] at (8.1,0) {III. Unsupervised};
+\foreach \y/\lab/\t in {1/ch:kmeans/9 \ k-Means,2/ch:dbscan/10 \ DBSCAN,3/ch:pca/11 \ PCA}
+  \node[ch,fill=verdigris!8] at (8.1,-\y*\dy) {\L{\lab}{\t}};
+\node[hd] at (8.1,-4*\dy) {IV. Networks \& Tuning};
+\foreach \y/\lab/\t in {5/ch:ann/12 \ Neural Networks,6/ch:tuning/13 \ Hyperparameter Tuning}
+  \node[ch,fill=ochre!10] at (8.1,-\y*\dy) {\L{\lab}{\t}};
+\node[hd] at (12.15,0) {V. Ensembles};
+\foreach \y/\lab/\t in {1/ch:rf/14 \ Bagging \& Random Forest,2/ch:ada/15 \ AdaBoost,3/ch:gb/16 \ Gradient Boosting,4/ch:xgb/17 \ XGBoost,5/ch:stack/18 \ Stacking}
+  \node[ch,fill=sanguine!8] at (12.15,-\y*\dy) {\L{\lab}{\t}};
+\node[ch,fill=vellumdark] at (12.15,-6*\dy) {\L{ch:cheat}{Cheat Sheet, Chooser \& Glossary}};
+\end{tikzpicture}
+\end{center}
+
+\section*{The sixteen projects}
+\begin{center}\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{rllll}\toprule
+\thead{\#} & \thead{Project} & \thead{Model} & \thead{Level} & \thead{Page}\\\midrule
+1 & \hyperref[proj:1]{House Price Predictor} & Linear \& Polynomial Regression & Easy & \pageref{proj:1}\\
+2 & \hyperref[proj:2]{Tumour Diagnosis Assistant} & Logistic Regression (+ softmax) & Medium & \pageref{proj:2}\\
+3 & \hyperref[proj:3]{Name That Flower} & k-NN & Easy & \pageref{proj:3}\\
+4 & \hyperref[proj:4]{Pocket Spam Filter} & Naive Bayes & Medium & \pageref{proj:4}\\
+5 & \hyperref[proj:5]{Loan Approval Advisor} & Decision Tree & Easy & \pageref{proj:5}\\
+6 & \hyperref[proj:6]{Handwritten Digit Reader} & SVM & Hard & \pageref{proj:6}\\
+7 & \hyperref[proj:7]{Mall Customer Segments} & k-Means & Medium & \pageref{proj:7}\\
+8 & \hyperref[proj:8]{City Taxi Hotspots} & DBSCAN & Hard & \pageref{proj:8}\\
+9 & \hyperref[proj:9]{Squeezing Handwriting} & PCA & Medium & \pageref{proj:9}\\
+10 & \hyperref[proj:10]{A Neural Network from Scratch} & Neural Network & Hard & \pageref{proj:10}\\
+11 & \hyperref[proj:11]{Tuning for Diabetes Prediction} & Hyperparameter Tuning & Medium & \pageref{proj:11}\\
+12 & \hyperref[proj:12]{A Forest for Diagnosis} & Random Forest & Easy & \pageref{proj:12}\\
+13 & \hyperref[proj:13]{Predicting Machine Failure} & AdaBoost & Medium & \pageref{proj:13}\\
+14 & \hyperref[proj:14]{Bike-Sharing Demand} & Gradient Boosting & Hard & \pageref{proj:14}\\
+15 & \hyperref[proj:15]{Credit Card Default Risk} & XGBoost & Hard & \pageref{proj:15}\\
+16 & \hyperref[proj:16]{Customer Churn Committee} & Stacking & Hard & \pageref{proj:16}\\\bottomrule
+\end{tabular}
+\end{center}

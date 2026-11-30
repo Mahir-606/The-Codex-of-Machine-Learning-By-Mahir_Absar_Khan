@@ -1,0 +1,21 @@
+\documentclass[12pt,a4paper,oneside,openany]{book}
+\input{style}
+\begin{document}
+\input{chb/front}
+\mainmatter
+\part{The Workshop: Foundations}\label{part:found}
+\input{chb/ch01}
+\input{chb/ch02}
+\part{Supervised Learning}\label{part:sup}
+\input{chb/ch03}
+\input{chb/ch04}
+\input{chb/ch05}
+\input{chb/ch06}
+\input{chb/ch07}
+\input{chb/ch08}
+\IfFileExists{chb/ch09.tex}{\part{Unsupervised Learning}\label{part:unsup}\input{chb/ch09}\input{chb/ch10}\input{chb/ch11}}{}
+\IfFileExists{chb/ch12.tex}{\part{Neural Networks \& Tuning}\label{part:nn}\input{chb/ch12}\input{chb/ch13}}{}
+\IfFileExists{chb/ch14.tex}{\part{Ensemble Methods}\label{part:ens}\input{chb/ch14}\input{chb/ch15}\input{chb/ch16}\input{chb/ch17}\input{chb/ch18}}{}
+\IfFileExists{chb/appendix.tex}{\input{chb/appendix}}{}
+\IfFileExists{chb/back.tex}{\input{chb/back}}{}
+\end{document}

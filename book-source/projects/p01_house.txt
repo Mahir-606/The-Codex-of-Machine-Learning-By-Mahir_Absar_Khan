@@ -1,0 +1,61 @@
+##STEP Step 1 — Bring in the tools
+import numpy as np  #: Load **NumPy**, the library for fast maths on lists of numbers. We call it `np` for short.
+import matplotlib.pyplot as plt  #: Load the drawing library and nickname it `plt`.
+from sklearn.linear_model import LinearRegression  #: Import scikit-learn's ready-made linear-regression model.
+from sklearn.preprocessing import PolynomialFeatures  #: A helper that creates $x^2, x^3,\dots$ columns for polynomial regression.
+from sklearn.metrics import r2_score  #: The $R^2$ score: 1.0 = perfect fit, 0 = no better than guessing the average.
+##STEP Step 2 — Create a small, realistic housing dataset
+rng = np.random.default_rng(42)  #: A random-number generator with a fixed seed (42), so you get exactly the same numbers as the book.
+size = rng.uniform(50, 250, 60)  #: 60 random house sizes between 50 and 250 square metres.
+noise = rng.normal(0, 25, 60)  #: Random "luck" for each house (mean 0, spread 25) — real prices are never perfectly tidy.
+price = 30 + 1.8 * size + noise  #: The hidden rule: price (in \$1000s) = 30 + 1.8 × size + luck. The model must discover 30 and 1.8.
+print("First 3 sizes :", size[:3].round(1))  #: Show the first three sizes, rounded to 1 decimal place.
+print("First 3 prices:", price[:3].round(1))  #: Show the matching prices.
+##STEP Step 3 — Gradient descent written by hand
+x = (size - size.mean()) / size.std()  #: **Scale** the sizes (subtract the mean, divide by the spread) so gradient descent walks smoothly.
+w, b = 0.0, 0.0  #: Start with a "know-nothing" line: slope $w=0$, intercept $b=0$.
+lr = 0.1  #: The **learning rate** $\alpha$ — how big each downhill step is.
+n = len(x)  #: Number of houses, $n = 60$.
+history = []  #: An empty list to record the cost after every step.
+for step in range(200):  #: Repeat the downhill walk 200 times.
+    y_hat = w * x + b  #: Predict every price with the current line: $\hat y = wx + b$.
+    error = y_hat - price  #: How wrong is each prediction? (positive = guessed too high).
+    cost = (error ** 2).mean() / 2  #: The cost $J = \frac{1}{2n}\sum(\hat y - y)^2$ — half the mean squared error.
+    history.append(cost)  #: Remember the cost so we can draw it later.
+    dw = (error * x).mean()  #: Slope of the cost hill in the $w$ direction: $\partial J/\partial w = \frac1n\sum(\hat y-y)x$.
+    db = error.mean()  #: Slope in the $b$ direction: $\partial J/\partial b = \frac1n\sum(\hat y-y)$.
+    w = w - lr * dw  #: Step downhill for $w$: new $w$ = old $w$ − $\alpha$ × slope.
+    b = b - lr * db  #: Step downhill for $b$ the same way.
+print(f"Cost: start={history[0]:.0f}  end={history[-1]:.0f}")  #: Compare the cost before and after training — it should fall a lot.
+slope = w / size.std()  #: Convert $w$ back to "dollars per square metre" (undo the scaling).
+icept = b - slope * size.mean()  #: Convert the intercept back to original units too.
+print(f"By hand : price = {icept:.1f} + {slope:.3f} x size")  #: Print the line our own code discovered.
+##STEP Step 4 — The same thing with scikit-learn
+X = size.reshape(-1, 1)  #: scikit-learn wants a 2-D table (rows = houses, 1 column = size), so we reshape.
+model = LinearRegression()  #: Create an empty linear-regression model.
+model.fit(X, price)  #: **Train** it: it finds the best slope and intercept (using the normal equation).
+a, m = model.intercept_, model.coef_[0]  #: Read off the learned intercept and slope.
+print(f"sklearn : price = {a:.1f} + {m:.3f} x size")  #: These should match our hand-made answer.
+print(f"R^2 = {r2_score(price, model.predict(X)):.3f}")  #: How much of the price variation the line explains.
+new = np.array([[120]])  #: A new house of 120 m² that the model has never seen.
+print(f"Predicted price of 120 m2: ${model.predict(new)[0]:.0f}k")  #: Ask the model for its price estimate.
+##STEP Step 5 — Draw the result
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))  #: A picture with two side-by-side panels.
+ax[0].plot(history)  #: Left panel: the cost after each of the 200 steps.
+ax[0].set(title="Cost going downhill", xlabel="step", ylabel="cost J")  #: Titles and axis labels for the left panel.
+ax[1].scatter(size, price, s=18, alpha=.7)  #: Right panel: every house as a dot.
+line_x = np.linspace(50, 250, 100).reshape(-1, 1)  #: 100 evenly spaced sizes to draw a smooth line.
+ax[1].plot(line_x, model.predict(line_x), color="k")  #: Draw the fitted line through the dots.
+ax[1].set(title="Best-fit line", xlabel="size (m²)", ylabel="price ($1000s)")  #: Labels for the right panel.
+#%FIG Left: the cost falls quickly and then flattens — gradient descent has reached the bottom of the valley. Right: the learned line passes through the middle of the cloud of houses.
+plt.show()  #: Display the figure.
+##STEP Step 6 — Bonus: when a straight line is not enough (polynomial regression)
+dist = rng.uniform(0, 20, 60)  #: Distance of 60 houses from the city centre (0–20 km).
+price2 = 400 - 35*dist + 1.2*dist**2 + rng.normal(0, 15, 60)  #: Prices fall fast near the centre, then level off — a curve, not a line.
+D = dist.reshape(-1, 1)  #: Make it a 1-column table again.
+for degree in [1, 2, 3]:  #: Try a straight line, a parabola and a cubic curve.
+    poly = PolynomialFeatures(degree)  #: Builder for columns $1, x, x^2, \dots, x^{degree}$.
+    D_poly = poly.fit_transform(D)  #: Turn distance into those extra columns.
+    pm = LinearRegression().fit(D_poly, price2)  #: Ordinary linear regression on the new columns = polynomial regression!
+    r2 = r2_score(price2, pm.predict(D_poly))  #: Score this curve.
+    print(f"degree {degree}: R^2 = {r2:.3f}")  #: Print the score for each degree.

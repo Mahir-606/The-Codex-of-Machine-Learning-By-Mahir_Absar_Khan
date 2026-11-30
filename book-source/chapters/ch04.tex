@@ -1,0 +1,175 @@
+\chapter{Logistic Regression}\label{ch:logreg}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+Logistic regression answers \textbf{yes/no questions} (spam or not? sick or healthy? pass or fail?). It computes a score like linear regression, then squeezes the score through an S-shaped curve to get a \textbf{probability} between 0 and 1.
+\end{bigidea}
+Despite the name, logistic regression is a \emph{classification} model. The "regression" part is the straight-line score hidden inside it.
+
+\subsection*{Why not just use a straight line?}
+\fig[0.98]{c4_whynot}{Predicting pass (1) or fail (0) from study hours. A straight line shoots above 1 and below 0, and a few extreme students drag it around. An S-curve behaves like a probability.}
+
+\section{The sigmoid function}
+\begin{keyformula}[The sigmoid (logistic) function]
+\[\sigma(z) = \frac{1}{1 + e^{-z}}\]
+\begin{wherelist}[2]
+  \item[{$\sigma(z)$}] \parbox[t]{\linewidth}{\raggedright sigmoid output, always between 0 and 1}
+  \item[{$z$}] \parbox[t]{\linewidth}{\raggedright the input score (any real number)}
+  \item[{$e$}] \parbox[t]{\linewidth}{\raggedright Euler's number, $\approx 2.718$}
+  \item[{$e^{-z}$}] \parbox[t]{\linewidth}{\raggedright $e$ raised to the power $-z$}
+\end{wherelist}
+\end{keyformula}
+\fig[0.66]{c4_sigmoid}{Big positive scores give probabilities near 1, big negative scores give near 0, and a score of 0 gives exactly 0.5.}
+\begin{worked}
+$z = 0$: $\sigma = \frac{1}{1+e^{0}} = \frac{1}{2} = 0.5$.\qquad
+$z = 2$: $\sigma = \frac{1}{1+e^{-2}} = \frac{1}{1+0.135} = 0.88$.\qquad
+$z = -2$: $\sigma = \frac{1}{1+7.389} = 0.12$.
+\end{worked}
+A handy fact for later: the slope of the sigmoid is $\sigma'(z) = \sigma(z)\,(1-\sigma(z))$.
+
+\section{The model}
+\begin{keyformula}[Logistic regression]
+\[z = \mathbf{w}\cdot\mathbf{x} + b \qquad\qquad \hat p = P(y=1\mid\mathbf{x}) = \sigma(z) = \frac{1}{1+e^{-(\mathbf{w}\cdot\mathbf{x}+b)}}\]
+\begin{wherelist}[2]
+  \item[{$z$}] \parbox[t]{\linewidth}{\raggedright the score, also called the log-odds}
+  \item[{$\mathbf{w}$}] \parbox[t]{\linewidth}{\raggedright vector of weights}
+  \item[{$\mathbf{x}$}] \parbox[t]{\linewidth}{\raggedright vector of features}
+  \item[{$b$}] \parbox[t]{\linewidth}{\raggedright bias}
+  \item[{$\hat p$}] \parbox[t]{\linewidth}{\raggedright predicted probability of class 1}
+  \item[{$P(y=1\mid\mathbf{x})$}] \parbox[t]{\linewidth}{\raggedright probability the label is 1, given the features}
+  \item[{$\mid$}] \parbox[t]{\linewidth}{\raggedright ``given''}
+  \item[{$\sigma$}] \parbox[t]{\linewidth}{\raggedright the sigmoid function}
+\end{wherelist}
+\end{keyformula}
+To make a final decision we use a \term{threshold}, usually 0.5: predict class 1 if $\hat p \ge 0.5$, otherwise class 0.
+
+\subsection*{Odds and log-odds: what the weights mean}
+The \term{odds} are $\frac{p}{1-p}$ ("3 to 1" means $p=0.75$). Rearranging the sigmoid shows
+\[\ln\!\left(\frac{\hat p}{1-\hat p}\right) = \mathbf{w}\cdot\mathbf{x} + b\]
+\begin{wherelist}[2]
+  \item[{$\hat p$}] \parbox[t]{\linewidth}{\raggedright predicted probability of class 1}
+  \item[{$\frac{\hat p}{1-\hat p}$}] \parbox[t]{\linewidth}{\raggedright the odds}
+  \item[{$\ln$}] \parbox[t]{\linewidth}{\raggedright natural logarithm}
+  \item[{$\mathbf{w}\cdot\mathbf{x}+b$}] \parbox[t]{\linewidth}{\raggedright the score $z$}
+\end{wherelist}
+
+so the score $z$ is the \term{log-odds} (also called the \emph{logit}). Meaning of a weight: increasing $x_j$ by 1 multiplies the odds by $e^{w_j}$. If $w_{\text{hours}} = 0.7$, each extra study hour multiplies the odds of passing by $e^{0.7}\approx 2$.
+
+\subsection*{The decision boundary}
+$\hat p = 0.5$ exactly when $z = 0$, that is when $\mathbf{w}\cdot\mathbf{x}+b = 0$. That equation is a straight line (a plane in more dimensions). So logistic regression separates classes with a straight border.
+\fig[0.6]{c4_boundary}{The colour shows the probability. The black line, where $P = 0.5$, is the decision boundary.}
+
+\section{The cost function: log-loss}
+For linear regression we used squared error. With the sigmoid inside, squared error makes a bumpy cost surface with many false valleys. Instead we use \term{log-loss}, also called \term{binary cross-entropy}:
+\begin{keyformula}[Log-loss for one example, and the cost]
+\[L(y,\hat p) = -\Big[\,y\ln\hat p + (1-y)\ln(1-\hat p)\,\Big]\qquad\qquad J(\mathbf{w},b) = \frac1n\sum_{i=1}^n L(y_i,\hat p_i)\]
+\begin{wherelist}[2]
+  \item[{$L$}] \parbox[t]{\linewidth}{\raggedright loss for one example}
+  \item[{$y$}] \parbox[t]{\linewidth}{\raggedright true label: 0 or 1}
+  \item[{$\hat p$}] \parbox[t]{\linewidth}{\raggedright predicted probability of class 1}
+  \item[{$\ln$}] \parbox[t]{\linewidth}{\raggedright natural logarithm}
+  \item[{$J$}] \parbox[t]{\linewidth}{\raggedright cost = average loss over the data}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright number of examples}
+  \item[{$y_i,\ \hat p_i$}] \parbox[t]{\linewidth}{\raggedright label and prediction of example $i$}
+\end{wherelist}
+\end{keyformula}
+It looks scary but it is simple: only one of the two terms is "switched on".
+\begin{itemize}
+\item If the truth is $y=1$, the loss is $-\ln\hat p$: small if $\hat p$ is near 1, huge if near 0.
+\item If the truth is $y=0$, the loss is $-\ln(1-\hat p)$: small if $\hat p$ is near 0.
+\end{itemize}
+\fig[0.64]{c4_logloss}{Being confident and wrong is punished enormously; being confident and right costs almost nothing.}
+\begin{worked}
+A tumour is truly malignant ($y=1$).\\
+Model A says $\hat p = 0.9$: loss $=-\ln 0.9 = 0.105$.\quad Model B says $\hat p = 0.1$: loss $=-\ln 0.1 = 2.303$.\\
+Model B is penalised 22 times more for its confident mistake.
+\end{worked}
+The log-loss cost is a smooth bowl (it is \emph{convex}), so gradient descent always finds the single best answer.
+
+\section{Learning with gradient descent}
+Using the chain rule and $\sigma' = \sigma(1-\sigma)$, the messy parts cancel beautifully:
+\begin{keyformula}[Gradients of log-loss]
+\[\frac{\partial J}{\partial w_j} = \frac1n\sum_{i=1}^n(\hat p_i - y_i)\,x_{ij}\qquad\qquad \frac{\partial J}{\partial b} = \frac1n\sum_{i=1}^n(\hat p_i - y_i)\]
+\begin{wherelist}[2]
+  \item[{$\frac{\partial J}{\partial w_j}$}] \parbox[t]{\linewidth}{\raggedright slope of the cost for weight $j$}
+  \item[{$\frac{\partial J}{\partial b}$}] \parbox[t]{\linewidth}{\raggedright slope of the cost for the bias}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright number of examples}
+  \item[{$\hat p_i - y_i$}] \parbox[t]{\linewidth}{\raggedright error on example $i$}
+  \item[{$x_{ij}$}] \parbox[t]{\linewidth}{\raggedright value of feature $j$ in example $i$}
+\end{wherelist}
+\end{keyformula}
+\begin{memory}
+\textbf{Same shape, different guess.} The gradient is \emph{(prediction $-$ truth) $\times$ input}, exactly like linear regression. The only change: the prediction now goes through the sigmoid.
+\end{memory}
+\begin{worked}
+One student: $x = 2$ hours, passed ($y=1$). Start $w=0,\ b=0,\ \alpha=0.5$.\\
+$z = 0$, so $\hat p = 0.5$. Error $\hat p - y = -0.5$.\\
+$\partial J/\partial w = (-0.5)(2) = -1$,\ \ $\partial J/\partial b = -0.5$.\ \ Update: $w = 0.5,\ b = 0.25$.\\
+New $z = 0.5(2) + 0.25 = 1.25$, $\hat p = \sigma(1.25) = 0.78$. The model is now more confident in the right answer.
+\end{worked}
+\textbf{Regularisation} works just like Ridge/Lasso: add $\lambda\sum w_j^2$ (L2, the default) or $\lambda\sum|w_j|$ (L1). In scikit-learn the knob is \code{C} $= 1/\lambda$: \emph{small C = strong penalty}.
+
+\section{More than two classes: multinomial (softmax) regression}
+To choose among $K$ classes (cat, dog, bird), give each class its own weights and score $z_k = \mathbf{w}_k\cdot\mathbf{x}+b_k$, then turn the scores into probabilities with the \term{softmax}:
+\begin{keyformula}[Softmax and cross-entropy]
+\[P(y = k\mid\mathbf{x}) = \frac{e^{z_k}}{\sum_{j=1}^{K} e^{z_j}}\qquad\qquad L = -\ln P(y = \text{true class}\mid\mathbf{x})\]
+\begin{wherelist}[2]
+  \item[{$K$}] \parbox[t]{\linewidth}{\raggedright number of classes}
+  \item[{$k$}] \parbox[t]{\linewidth}{\raggedright one particular class}
+  \item[{$z_k$}] \parbox[t]{\linewidth}{\raggedright score of class $k$: $\mathbf{w}_k\cdot\mathbf{x}+b_k$}
+  \item[{$e^{z_k}$}] \parbox[t]{\linewidth}{\raggedright $e$ to the power $z_k$ (always positive)}
+  \item[{$\sum_{j=1}^{K}$}] \parbox[t]{\linewidth}{\raggedright add up over all $K$ classes}
+  \item[{$P(y=k\mid\mathbf{x})$}] \parbox[t]{\linewidth}{\raggedright probability of class $k$ given the features}
+  \item[{$L$}] \parbox[t]{\linewidth}{\raggedright cross-entropy loss}
+  \item[{true class}] \parbox[t]{\linewidth}{\raggedright the correct class of this example}
+\end{wherelist}
+\end{keyformula}
+\fig[0.85]{c4_softmax}{Softmax turns any scores into positive numbers that add up to 1; the biggest score gets the biggest share.}
+\begin{worked}
+Scores: cat $2.0$, dog $1.0$, bird $0.1$.\\
+$e^{2.0} = 7.389,\ e^{1.0} = 2.718,\ e^{0.1} = 1.105$; total $= 11.212$.\\
+Probabilities: cat $7.389/11.212 = 0.66$, dog $0.24$, bird $0.10$. If the truth is "cat", the loss is $-\ln 0.66 = 0.42$.
+\end{worked}
+With $K=2$, softmax becomes exactly the sigmoid. An older alternative is \term{one-vs-rest}: train one yes/no model per class ("cat vs not cat", \dots) and pick the most confident.
+
+\section{Curved borders: polynomial logistic regression}
+Just like Chapter~\ref{ch:linreg}, we can add features such as $x_1^2,\ x_2^2,\ x_1x_2$. The border is still "straight" in the new feature space, but it looks curved (a circle, an ellipse\dots) in the original one.
+
+\section{The ROC curve and AUC}
+Changing the threshold trades one kind of mistake for another. A low threshold catches more positives (higher recall) but raises more false alarms. The \term{ROC curve} plots the True Positive Rate against the False Positive Rate for \emph{every} threshold.
+\fig[0.48]{c4_roc}{A perfect model hugs the top-left corner. The diagonal is random guessing.}
+The \term{AUC} (area under the curve) summarises it: 1.0 is perfect, 0.5 is a coin flip. It equals the chance that a random positive example gets a higher score than a random negative one.
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Gives real probabilities, not just labels. & Straight borders only (unless you add features).\\
+Fast, stable, easy to interpret through odds. & Struggles with very complex patterns.\\
+Excellent baseline for any classification task. & Needs scaling for regularisation to be fair.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item $\hat p = \sigma(\mathbf{w}\cdot\mathbf{x}+b)$ with $\sigma(z) = 1/(1+e^{-z})$.
+\item Log-loss $= -[y\ln\hat p + (1-y)\ln(1-\hat p)]$; gradient $=\frac1n\sum(\hat p - y)x$.
+\item The boundary is where $z=0$; the threshold can be moved to trade precision for recall.
+\item Many classes: softmax $e^{z_k}/\sum e^{z_j}$ with cross-entropy loss.
+\item Grade with the confusion matrix, precision, recall, F1 and ROC-AUC.
+\end{itemize}
+\end{remember}
+
+\section{Project 2: Breast Cancer Diagnosis}
+\projectcard{Medium}{Tumour Diagnosis Assistant}{Doctors measure cells from a breast tumour under a microscope. Can a model flag whether a tumour is malignant (dangerous) or benign, and how sure is it?}{The Wisconsin Breast Cancer dataset: 569 real tumours, 30 measurements each (built into scikit-learn). Bonus: the Wine dataset with 3 classes.}{Train/test split with stratification; scaling without leakage; the sigmoid by hand; confusion matrix, precision, recall, ROC-AUC; changing the threshold; reading weights; softmax.}
+\input{gen/p02_cancer_code}
+\progoutput{out/p02_cancer.txt}
+\input{gen/p02_cancer_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item Our own sigmoid calculation ($z=5.46 \Rightarrow 0.9958$) matches scikit-learn exactly: there is no magic inside.
+\item On 143 unseen tumours the model is right 95.8\% of the time, and the ROC-AUC of 0.995 means its probabilities rank patients almost perfectly.
+\item The confusion matrix shows 3 malignant tumours called benign. In medicine that mistake is the dangerous one. Raising the threshold to 0.9 (only say "benign" when very sure) cuts it to 1, at the price of more false alarms that a doctor would double-check.
+\item The largest weights are all negative: bigger, more irregular cells push the prediction toward "malignant", which matches medical knowledge.
+\item In the wine bonus, softmax gives a tricky wine probabilities $0.145, 0.641, 0.215$: it votes for class 1 but honestly shows its doubt.
+\end{itemize}

@@ -1,0 +1,26 @@
+Shape of X: (569, 30)
+Classes: ['malignant' 'benign']
+Count per class: [212 357]
+z = 5.46  ->  P(benign) by hand = 0.9958
+P(benign) from sklearn = 0.9958
+Accuracy: 0.958
+ROC-AUC : 0.995
+[[50  3]
+ [ 3 87]]
+              precision    recall  f1-score   support
+
+   malignant      0.943     0.943     0.943        53
+      benign      0.967     0.967     0.967        90
+
+    accuracy                          0.958       143
+   macro avg      0.955     0.955     0.955       143
+weighted avg      0.958     0.958     0.958       143
+
+threshold 0.5: malignant missed = 3
+threshold 0.9: malignant missed = 1
+radius error           weight = -1.21
+worst texture          weight = -1.11
+mean concave points    weight = -1.11
+worst radius           weight = -0.99
+worst concave points   weight = -0.92
+Softmax probabilities: [0.145 0.641 0.215] sum = 1.0

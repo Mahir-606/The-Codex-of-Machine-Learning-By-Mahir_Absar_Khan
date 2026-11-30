@@ -1,0 +1,120 @@
+\chapter{Ensembles, Bagging \& Random Forests}\label{ch:rf}
+\chaptermap
+
+\section{The big idea of ensembles}
+\begin{bigidea}
+An \textbf{ensemble} combines many models into one. If the models make \emph{different} mistakes, their combined vote is more accurate than any single one. A \textbf{random forest} is a crowd of decision trees, each trained on a slightly different random version of the data.
+\end{bigidea}
+\begin{pictureit}
+At a village fair, 800 people guess the weight of an ox. Individual guesses are all over the place, but the \emph{average} guess is astonishingly close to the true weight. Errors in different directions cancel out. This is the "wisdom of crowds".
+\end{pictureit}
+\fig[0.6]{c14_crowd}{If each voter is right 60\% of the time and voters are independent, a majority of 100 voters is right about 98\% of the time. The catch: the voters must be independent (make different mistakes).}
+
+\subsection*{Three families of ensembles}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=3mm]
+\node[bbox,text width=44mm,minimum height=26mm] (a) {\textbf{Bagging}\\[2pt]many models trained \emph{in parallel} on random resamples; average or vote.\\[2pt]\emph{Reduces variance.}\\Random Forest};
+\node[rbox,text width=44mm,minimum height=26mm,right=of a] (b) {\textbf{Boosting}\\[2pt]models trained \emph{in sequence}, each fixing the previous ones' mistakes.\\[2pt]\emph{Reduces bias.}\\AdaBoost, Gradient Boosting, XGBoost};
+\node[gbox,text width=44mm,minimum height=26mm,right=of b] (c) {\textbf{Stacking}\\[2pt]different models' predictions become inputs to a \emph{meta-model}.\\[2pt]\emph{Learns whom to trust.}\\Stacking, Blending};
+\end{tikzpicture}
+\caption{The ensemble family tree covered in the rest of this book.}
+\end{figure}
+\subsection*{Voting}
+The simplest ensemble: train several models and combine them. \term{Hard voting} takes the majority class; \term{soft voting} averages predicted probabilities (usually better, because confident models count more). For regression, average the predictions.
+
+\section{Bootstrap: making many datasets from one}
+We have only one training set, but bagging needs many different ones. The trick is the \term{bootstrap sample}: draw $n$ rows \emph{with replacement} from the $n$ original rows. Some rows appear twice or more, some not at all.
+\begin{worked}
+Original data: rows A, B, C, D, E. Three bootstrap samples might be:\\
+\quad Sample 1: A, A, C, D, E \quad (B missing)\\
+\quad Sample 2: B, C, C, C, E \quad (A, D missing)\\
+\quad Sample 3: A, B, D, E, E \quad (C missing)\\
+The chance a given row is \emph{never} picked in $n$ draws is $(1 - \frac1n)^n$. For $n = 5$: $0.8^5 = 0.33$. For large $n$ it approaches $1/e \approx 0.368$. So each bootstrap sample contains about \textbf{63.2\%} of the distinct rows.
+\end{worked}
+
+\section{Bagging}
+\term{Bagging} (\textbf{B}ootstrap \textbf{agg}regat\textbf{ing}):
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item Make $B$ bootstrap samples.
+\item Train one model (usually a deep, unpruned tree) on each.
+\item Predict by majority vote (classification) or average (regression).
+\end{enumerate}
+Deep trees have low bias but high variance (they are jumpy). Averaging many of them keeps the low bias and cancels much of the variance. How much? If each model has variance $\sigma^2$ and any two are correlated by $\rho$:
+\begin{keyformula}[Variance of an average of $B$ models]
+\[\text{Var}(\text{average}) = \rho\,\sigma^2 + \frac{1-\rho}{B}\,\sigma^2\]
+\begin{wherelist}[2]
+  \item[{Var(average)}] \parbox[t]{\linewidth}{\raggedright variance (jumpiness) of the averaged prediction}
+  \item[{$\sigma^2$}] \parbox[t]{\linewidth}{\raggedright variance of one model}
+  \item[{$\rho$}] \parbox[t]{\linewidth}{\raggedright correlation between two models' predictions (``rho'', 0 to 1)}
+  \item[{$B$}] \parbox[t]{\linewidth}{\raggedright number of models (trees)}
+\end{wherelist}
+\end{keyformula}
+More trees ($B\uparrow$) shrink the second term toward zero, but the first term, $\rho\sigma^2$, stays. To go further we must make the trees \emph{less alike} (lower $\rho$). That is exactly what random forests do.
+
+\section{Random forests: bagging plus random features}
+\begin{keyformula}[Random forest = bagging + a random subset of features at every split]
+\[\text{at each split, consider only } m \text{ randomly chosen features}\]
+\[m \approx \sqrt{d}\ \text{(classification)},\qquad m \approx d/3\ \text{(regression)}\]
+\begin{wherelist}[2]
+  \item[{$m$}] \parbox[t]{\linewidth}{\raggedright features tried at each split (\code{max\_features})}
+  \item[{$d$}] \parbox[t]{\linewidth}{\raggedright total number of features}
+  \item[{$\sqrt{d}$}] \parbox[t]{\linewidth}{\raggedright square root of $d$}
+\end{wherelist}
+\end{keyformula}
+Why does hiding features help? If one feature is very strong, every bagged tree would split on it first and all trees would look alike. Forcing each split to choose from a random handful lets other features have their say, so the trees become more varied and their errors cancel better.
+\fig[1.0]{c14_forest}{A single deep tree draws a blocky, nervous boundary. Averaging 300 randomised trees gives a smoother, more reliable one.}
+\begin{memory}
+\textbf{"Random rows, random columns, then let them vote."}
+\end{memory}
+
+\subsection*{Out-of-bag (OOB) error: a free test}
+Each tree never saw about 36.8\% of the rows (its "out-of-bag" rows). For every row, collect votes only from the trees that did not train on it. The accuracy of these votes is the \term{OOB score}: an honest estimate of test accuracy, obtained without setting aside any data.
+
+\subsection*{Feature importance}
+\begin{itemize}
+\item \textbf{Impurity importance}: total impurity decrease from splits on each feature, averaged over all trees (\code{feature\_importances\_}). Fast, but biased toward features with many possible split values.
+\item \textbf{Permutation importance}: shuffle one feature's column and measure how much the score drops. Slower but more trustworthy.
+\end{itemize}
+
+\subsection*{Hyperparameters}
+\begin{center}\small
+\begin{tabular}{p{3.4cm}p{11.4cm}}\toprule
+\thead{Setting} & \thead{Effect}\\\midrule
+\code{n\_estimators} & number of trees. More is never worse, only slower; 200–500 is usually plenty.\\
+\code{max\_features} & features per split ($m$). Smaller = more diverse trees.\\
+\code{max\_depth}, \code{min\_samples\_leaf} & size of each tree. Forests usually use deep trees; a small leaf minimum (1–5) smooths a little.\\
+\code{bootstrap}, \code{oob\_score} & use bootstrap samples; compute the OOB score.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Accurate out of the box with almost no tuning. & Slower and bigger than one tree.\\
+No scaling needed; robust to outliers and noise. & Less explainable than a single tree.\\
+Free OOB estimate and feature importances. & Cannot predict beyond the range of training targets (regression).\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item Ensembles work when members make different mistakes.
+\item Bootstrap = sample $n$ rows with replacement ($\approx$63.2\% unique). Bagging = train on bootstraps and vote/average.
+\item Random forest adds random feature subsets ($\sqrt d$) at each split to decorrelate the trees.
+\item OOB score gives a free test estimate. More trees never hurt accuracy.
+\end{itemize}
+\end{remember}
+
+\section{Project 12: A Forest for Diagnosis}
+\projectcard{Easy}{A Forest for Diagnosis}{Return to the tumour data of Project 2: does a crowd of trees beat one tree, and which measurements does the crowd trust?}{The Wisconsin Breast Cancer dataset (569 tumours, 30 measurements).}{Single tree vs forest; the out-of-bag score; how many trees are enough; feature importance; looking at individual tree votes.}
+\input{gen/p12_forest_code}
+\progoutput{out/p12_forest.txt}
+\input{gen/p12_forest_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item One tree: 90.6\%. A forest of 300: 97.1\%. Same data, same kind of model, just many of them voting.
+\item The OOB score (96.2\%) was computed without the test set and lands close to the real test accuracy, a handy free check.
+\item Accuracy climbs quickly up to about 100 trees, then stays flat. Extra trees cost time but never hurt.
+\item The forest relies on "worst" (largest) cell measurements, the same story logistic regression told in Project 2.
+\item For the hardest patient, the trees split exactly 150 to 150. The forest is honestly saying "I don't know": in real life this patient should go straight to a specialist.
+\end{itemize}

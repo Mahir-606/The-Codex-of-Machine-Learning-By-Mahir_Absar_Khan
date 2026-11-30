@@ -1,0 +1,52 @@
+##STEP Step 1 — Tools
+import numpy as np  #: Arrays and random numbers.
+import matplotlib.pyplot as plt  #: Charts.
+from sklearn.cluster import DBSCAN, KMeans  #: The two clustering methods we will compare.
+from sklearn.neighbors import NearestNeighbors  #: Finds each point's nearest neighbours (for the k-distance plot).
+from sklearn.metrics import adjusted_rand_score  #: Compares a clustering with the true groups (1 = perfect, 0 = random).
+##STEP Step 2 — Simulate 1\,000 taxi pick-ups in a city (km coordinates)
+rng = np.random.default_rng(7)  #: Fixed seed.
+station = rng.normal([1.8, 6.2], 0.35, (250, 2))  #: Hotspot 1: a round crowd around the train station.
+t = rng.uniform(0, np.pi, 300)  #: Angles for a curved riverside promenade\dots
+river = np.c_[6 + 3*np.cos(t), 1 + 3*np.sin(t)]  #: \dots{}points along a half-circle (a shape k-Means hates)\dots
+river += rng.normal(0, 0.18, river.shape)  #: \dots{}with a little scatter.
+stadium = rng.normal([10.5, 6.5], 0.5, (200, 2))  #: Hotspot 3: the stadium after a match.
+random = rng.uniform([0, 0], [12, 8], (250, 2))  #: 250 random one-off pick-ups anywhere in the city (noise).
+X = np.vstack([station, river, stadium, random])  #: All 1\,000 pick-ups in one array.
+truth = np.r_[[0]*250, [1]*300, [2]*200, [-1]*250]  #: True group of each point (-1 = random noise).
+##STEP Step 3 — Choose eps with the k-distance plot
+min_pts = 10  #: A hotspot needs at least 10 pick-ups close together.
+nn = NearestNeighbors(n_neighbors=min_pts).fit(X)  #: Index the points for fast neighbour search.
+dist, _ = nn.kneighbors(X)  #: Distances from each point to its 10 nearest neighbours (itself included).
+kdist = np.sort(dist[:, -1])  #: Distance to the 10th neighbour, sorted from small to large.
+plt.plot(kdist)  #: Draw the sorted distances.
+plt.axhline(0.45, ls="--", c="gray")  #: Our chosen eps, at the "knee" where the curve shoots up.
+plt.xlabel("points sorted"); plt.ylabel("distance to 10th neighbour (km)")  #: Axis labels.
+plt.title("k-distance plot")  #: Title.
+#%FIG The curve is flat for points inside hotspots and shoots up for isolated points. The knee (about 0.45 km) is a good eps.
+plt.show()  #: Display.
+##STEP Step 4 — Try a few eps values
+for eps in [0.2, 0.45, 1.0]:  #: Too small, about right, too big.
+    lab = DBSCAN(eps=eps, min_samples=min_pts).fit_predict(X)  #: Run DBSCAN; label -1 means noise.
+    n_cl = len(set(lab)) - (1 if -1 in lab else 0)  #: Number of clusters (not counting noise).
+    print(f"eps={eps:<4}: clusters={n_cl:2d}  noise={np.sum(lab==-1):3d}  "  #: Print clusters and noise count\dots
+          f"ARI={adjusted_rand_score(truth, lab):.3f}")  #: \dots{}and agreement with the truth.
+##STEP Step 5 — Final DBSCAN versus k-Means
+db = DBSCAN(eps=0.45, min_samples=min_pts).fit(X)  #: Final DBSCAN model.
+lab_db = db.labels_  #: Its cluster labels.
+lab_km = KMeans(n_clusters=3, n_init=10, random_state=0).fit_predict(X)  #: k-Means with the "right" k = 3 for comparison.
+print("ARI DBSCAN :", round(adjusted_rand_score(truth, lab_db), 3))  #: How well DBSCAN recovered the truth.
+print("ARI k-Means:", round(adjusted_rand_score(truth, lab_km), 3))  #: How well k-Means did.
+print("Core points:", len(db.core_sample_indices_))  #: Points with at least 10 neighbours within eps.
+for c in sorted(set(lab_db) - {-1}):  #: For each hotspot\dots
+    pts = X[lab_db == c]  #: \dots{}its pick-ups\dots
+    print(f"hotspot {c}: {len(pts)} pick-ups, centre {pts.mean(0).round(1)}")  #: \dots{}size and average location.
+##STEP Step 6 — Map both results
+fig, ax = plt.subplots(1, 2, figsize=(11, 4))  #: Two maps side by side.
+for a, lab, title in [(ax[0], lab_km, "k-Means (k=3)"), (ax[1], lab_db, "DBSCAN")]:  #: For each method\dots
+    noise = lab == -1  #: \dots{}find noise points\dots
+    a.scatter(*X[noise].T, s=6, c="lightgray", label="noise")  #: \dots{}draw them in light grey\dots
+    a.scatter(*X[~noise].T, s=8, c=lab[~noise], cmap="Dark2")  #: \dots{}colour the clustered points by cluster\dots
+    a.set(title=title, xlabel="km east", ylabel="km north")  #: \dots{}and label the map.
+#%FIG Left: k-Means slices the curved riverside into pieces and forces every random pick-up into a cluster. Right: DBSCAN finds the three hotspots, including the curved one, and sets random pick-ups aside as noise.
+plt.show()  #: Display.

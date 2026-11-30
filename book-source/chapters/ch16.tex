@@ -1,0 +1,134 @@
+\chapter{Gradient Boosting}\label{ch:gb}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+Gradient boosting builds a model step by step. Start with a simple guess. Then train a small tree to predict the \textbf{errors} (residuals) of the current model, add a little of it, and repeat. Each tree corrects what the team still gets wrong.
+\end{bigidea}
+\begin{pictureit}
+A golfer rarely sinks the ball in one shot. The first shot gets close; each next shot is aimed at the \emph{remaining} distance to the hole. Gradient boosting works the same way: every new tree is aimed at the remaining error.
+\end{pictureit}
+\fig[0.98]{c16_resid}{Left: the current model and its errors. Right: the next tree is trained to predict exactly those errors.}
+
+\section{The algorithm for regression}
+\begin{keyformula}[Gradient boosting with squared error]
+\[F_0(x) = \bar y\qquad\text{then for } m = 1,\dots,M:\quad r_i = y_i - F_{m-1}(x_i),\quad h_m \approx r,\quad F_m(x) = F_{m-1}(x) + \nu\,h_m(x)\]
+\begin{wherelist}[2]
+  \item[{$F_0(x)$}] \parbox[t]{\linewidth}{\raggedright starting model: the same guess for everyone}
+  \item[{$\bar y$}] \parbox[t]{\linewidth}{\raggedright mean of the training targets}
+  \item[{$m$}] \parbox[t]{\linewidth}{\raggedright round (tree) number}
+  \item[{$M$}] \parbox[t]{\linewidth}{\raggedright total number of trees}
+  \item[{$r_i$}] \parbox[t]{\linewidth}{\raggedright residual of example $i$}
+  \item[{$y_i$}] \parbox[t]{\linewidth}{\raggedright true value of example $i$}
+  \item[{$F_{m-1}(x_i)$}] \parbox[t]{\linewidth}{\raggedright current prediction for example $i$}
+  \item[{$h_m$}] \parbox[t]{\linewidth}{\raggedright the new small tree}
+  \item[{$h_m\approx r$}] \parbox[t]{\linewidth}{\raggedright ``the tree is trained to predict the residuals''}
+  \item[{$\nu$}] \parbox[t]{\linewidth}{\raggedright learning rate (``nu'')}
+  \item[{$F_m(x)$}] \parbox[t]{\linewidth}{\raggedright the improved model}
+\end{wherelist}
+\end{keyformula}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item Start by predicting the average for everyone.
+\item Compute the residuals $r_i$ = truth $-$ current prediction.
+\item Fit a small regression tree $h_m$ (depth 3–6) to the residuals.
+\item Add it, shrunk by the \term{learning rate} $\nu$ (nu, e.g. 0.1).
+\item Repeat for $M$ trees.
+\end{enumerate}
+\fig[1.0]{c16_steps}{From a flat average to a detailed curve: each small tree adds a correction.}
+\begin{worked}
+Three houses: prices 100, 150, 200 (\$1000s). Learning rate $\nu = 0.5$.\\[2pt]
+\textbf{Start}: $F_0 = 150$ for all. Residuals: $-50,\ 0,\ +50$.\\
+\textbf{Tree 1} learns the residuals (say perfectly): $-50,\ 0,\ +50$.\\
+$F_1 = 150 + 0.5\times(-50,\ 0,\ 50) = 125,\ 150,\ 175$. New residuals: $-25,\ 0,\ +25$.\\
+\textbf{Tree 2}: $F_2 = 112.5,\ 150,\ 187.5$. Residuals: $-12.5,\ 0,\ 12.5$.\\[2pt]
+Each tree halves the remaining error. Why not take the full step ($\nu = 1$)? Because on real data the trees fit noise too; small steps with more trees generalise better.
+\end{worked}
+
+\section{Why is it called \emph{gradient} boosting?}
+For the squared-error loss $L = \frac12(y - F)^2$, the derivative with respect to the prediction is $\frac{\partial L}{\partial F} = -(y - F)$. So the residual $y - F$ is exactly the \emph{negative gradient}! Fitting a tree to residuals means taking a gradient-descent step, not in weight space, but in "prediction space".
+
+This lets us use \emph{any} differentiable loss: we just fit each tree to the \term{pseudo-residuals}, the negative gradients:
+\begin{keyformula}[Pseudo-residual for a general loss]
+\[r_i = -\left[\frac{\partial L(y_i, F(x_i))}{\partial F(x_i)}\right]_{F = F_{m-1}}\]
+\begin{wherelist}[2]
+  \item[{$r_i$}] \parbox[t]{\linewidth}{\raggedright pseudo-residual of example $i$}
+  \item[{$L$}] \parbox[t]{\linewidth}{\raggedright the loss function}
+  \item[{$F(x_i)$}] \parbox[t]{\linewidth}{\raggedright the model's prediction for example $i$}
+  \item[{$\frac{\partial L}{\partial F(x_i)}$}] \parbox[t]{\linewidth}{\raggedright slope of the loss with respect to that prediction}
+  \item[{$[\cdot]_{F=F_{m-1}}$}] \parbox[t]{\linewidth}{\raggedright evaluated at the current model}
+  \item[{$-$}] \parbox[t]{\linewidth}{\raggedright minus: we go downhill (negative gradient)}
+\end{wherelist}
+\end{keyformula}
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+\thead{Loss} & \thead{Pseudo-residual $r_i$} & \thead{Use it for}\\\midrule
+Squared error $\frac12(y-F)^2$ & $y - F$ & ordinary regression\\
+Absolute error $|y - F|$ & $\text{sign}(y - F)$ & regression with outliers\\
+Log-loss (classification) & $y - p$, \ where $p = \sigma(F)$ & yes/no problems\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{wherelist}[2]
+  \item[{$y$}] \parbox[t]{\linewidth}{\raggedright true value or label}
+  \item[{$F$}] \parbox[t]{\linewidth}{\raggedright current prediction (log-odds for classification)}
+  \item[{$p=\sigma(F)$}] \parbox[t]{\linewidth}{\raggedright predicted probability}
+  \item[{sign}] \parbox[t]{\linewidth}{\raggedright $+1$ if positive, $-1$ if negative}
+\end{wherelist}
+
+\begin{memory}
+\textbf{"Each tree fixes the leftovers."} Residual = negative gradient, so boosting = gradient descent with trees.
+\end{memory}
+
+\subsection*{Gradient boosting for classification}
+For yes/no problems the model $F(x)$ predicts \emph{log-odds}, turned into a probability with the sigmoid, $p = \sigma(F)$.
+\begin{worked}
+Training data: 3 "yes" ($y=1$) and 1 "no". Start with the log-odds of the average: $F_0 = \ln(3/1) = 1.10$, so $p = \sigma(1.10) = 0.75$ for everyone.\\
+Pseudo-residuals $y - p$: each "yes" gets $1 - 0.75 = +0.25$; the "no" gets $0 - 0.75 = -0.75$.\\
+The next tree pushes the "no" example's log-odds down strongly and the "yes" examples' up a little.
+\end{worked}
+
+\section{The settings that matter}
+\begin{center}\small
+\begin{tabular}{p{3.6cm}p{11.2cm}}\toprule
+\thead{Setting} & \thead{Effect}\\\midrule
+\code{learning\_rate} ($\nu$) & size of each correction. Smaller = better results but needs more trees. Typical 0.01–0.1.\\
+\code{n\_estimators} ($M$) & number of trees. Too many can overfit (unlike random forests): use early stopping.\\
+\code{max\_depth} & size of each tree (3–8). Deeper trees capture interactions between features.\\
+\code{subsample} & fraction of rows per tree (0.5–0.9): \term{stochastic gradient boosting}, adds randomness and fights overfitting.\\
+\code{n\_iter\_no\_change} & \term{early stopping}: stop when a validation slice stops improving.\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{watchout}
+Learning rate and number of trees are a pair: halve the learning rate and you need roughly twice the trees. Fix a small learning rate and let early stopping choose the number of trees.
+\end{watchout}
+Modern, faster implementations of the same idea include scikit-learn's \code{HistGradientBoosting}, \textbf{LightGBM}, \textbf{CatBoost} and \textbf{XGBoost} (next chapter).
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Often the most accurate model for tables of data. & Can overfit without early stopping.\\
+Works with any differentiable loss. & Sequential, so slower to train than a forest.\\
+Handles mixed features; no scaling needed. & More settings to tune.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item $F_0 = \bar y$; repeatedly fit a small tree to the residuals and add $\nu\times$ that tree.
+\item Residuals are negative gradients, so for any loss fit trees to pseudo-residuals.
+\item Classification works on log-odds; pseudo-residual $= y - p$.
+\item Small learning rate + many trees + early stopping + subsampling = strong, safe models.
+\end{itemize}
+\end{remember}
+
+\section{Project 14: Bike-Sharing Demand}
+\projectcard{Hard}{Bike-Sharing Demand}{A city bike-sharing scheme must decide how many bikes to place at stations each hour. Demand depends on the hour, the weekday, and the weather — in complicated, interacting ways.}{4\,000 simulated hourly records (hour, weekend, temperature, humidity, wind) with realistic rush-hour and weather effects plus noise.}{Gradient boosting written by hand in 6 lines; learning rate vs number of trees; early stopping; comparison with linear regression and random forest; reading what the model learned.}
+\input{gen/p14_gb_code}
+\progoutput{out/p14_gb.txt}
+\input{gen/p14_gb_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item Our hand-made booster starts at the average (test error 92 bikes) and after 200 small trees cuts the error to 29: the residual-fitting loop really works.
+\item Learning rate 1.0 is greedy: its best is 46 after only 11 trees, then it overfits. Rates 0.1 and 0.02 reach about 24–25; the smaller one needs many more trees.
+\item Early stopping chose 375 trees by itself. Gradient boosting (24.7) and the random forest (25.0) are close here, and both crush linear regression (91.1), which cannot express "rush hour on weekdays only".
+\item The learned daily curves show two weekday commuting peaks and a single weekend hump — patterns the model discovered from raw numbers.
+\end{itemize}

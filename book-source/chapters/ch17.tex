@@ -1,0 +1,148 @@
+\chapter{XGBoost}\label{ch:xgb}
+\chaptermap
+
+\section{The big idea}
+\begin{bigidea}
+\textbf{XGBoost} ("eXtreme Gradient Boosting") is gradient boosting with three upgrades: it \textbf{penalises complex trees} in its objective, it uses the loss's \textbf{curvature} (second derivative) as well as its slope to choose leaves and splits, and it is \textbf{engineered for speed} (parallel, cache-friendly, handles missing values). It has won a great many data-science competitions on tabular data.
+\end{bigidea}
+\begin{pictureit}
+Plain gradient boosting is a hiker who only feels the slope under her feet. XGBoost also feels how the slope is \emph{changing} (is the valley floor near?), so it knows how big a step to take. And it carries a rule: "don't build a fancy shelter unless it really keeps you warmer" — that is the complexity penalty.
+\end{pictureit}
+
+\section{The regularised objective}
+\begin{keyformula}[XGBoost objective]
+\[\text{Obj} = \sum_{i=1}^{n} L(y_i, \hat y_i) + \sum_{k}\Omega(f_k)\qquad\qquad \Omega(f) = \gamma\,T + \frac12\lambda\sum_{j=1}^{T}w_j^2\]
+\begin{wherelist}[2]
+  \item[{Obj}] \parbox[t]{\linewidth}{\raggedright the objective XGBoost minimises}
+  \item[{$n$}] \parbox[t]{\linewidth}{\raggedright number of examples}
+  \item[{$L(y_i,\hat y_i)$}] \parbox[t]{\linewidth}{\raggedright loss on example $i$}
+  \item[{$k$}] \parbox[t]{\linewidth}{\raggedright tree index}
+  \item[{$f_k$}] \parbox[t]{\linewidth}{\raggedright the $k$-th tree}
+  \item[{$\Omega(f)$}] \parbox[t]{\linewidth}{\raggedright complexity penalty of a tree (``omega'')}
+  \item[{$\gamma$}] \parbox[t]{\linewidth}{\raggedright cost per leaf (``gamma'')}
+  \item[{$T$}] \parbox[t]{\linewidth}{\raggedright number of leaves in the tree}
+  \item[{$\lambda$}] \parbox[t]{\linewidth}{\raggedright L2 penalty on leaf values}
+  \item[{$w_j$}] \parbox[t]{\linewidth}{\raggedright value (weight) in leaf $j$}
+\end{wherelist}
+\end{keyformula}
+\begin{itemize}
+\item The first part is the usual loss (how wrong we are).
+\item $\Omega$ is the complexity penalty of each tree $f$: $T$ is its number of leaves and $w_j$ the value in leaf $j$.
+\item $\gamma$ (gamma) charges a fee for every leaf; $\lambda$ (lambda) shrinks leaf values, like Ridge regression.
+\end{itemize}
+
+\section{Using slope \emph{and} curvature}
+When adding a new tree $f$ to the current predictions $\hat y$, XGBoost approximates the loss with a second-order Taylor expansion, a parabola that matches the slope and curvature:
+\begin{keyformula}[Second-order approximation]
+\[L(y_i, \hat y_i + f(x_i)) \approx L(y_i,\hat y_i) + g_i\,f(x_i) + \frac12\,h_i\,f(x_i)^2\qquad g_i = \frac{\partial L}{\partial\hat y_i},\quad h_i = \frac{\partial^2 L}{\partial\hat y_i^2}\]
+\begin{wherelist}[2]
+  \item[{$f(x_i)$}] \parbox[t]{\linewidth}{\raggedright new tree's output for example $i$}
+  \item[{$\hat y_i$}] \parbox[t]{\linewidth}{\raggedright current prediction}
+  \item[{$g_i$}] \parbox[t]{\linewidth}{\raggedright gradient: first derivative of the loss}
+  \item[{$h_i$}] \parbox[t]{\linewidth}{\raggedright Hessian: second derivative (curvature)}
+  \item[{$\frac{\partial^2 L}{\partial\hat y_i^2}$}] \parbox[t]{\linewidth}{\raggedright how fast the slope itself changes}
+  \item[{$\approx$}] \parbox[t]{\linewidth}{\raggedright ``approximately equal to''}
+\end{wherelist}
+\end{keyformula}
+\fig[0.64]{c17_taylor}{The slope alone (blue) says "go right" but not how far. Adding curvature (red parabola) gives a bowl whose bottom tells us the best step.}
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+\thead{Loss} & \thead{Gradient $g_i$} & \thead{Hessian $h_i$}\\\midrule
+Squared error $\frac12(y-\hat y)^2$ & $\hat y - y$ & $1$\\
+Log-loss, $p = \sigma(\hat y)$ & $p - y$ & $p(1-p)$\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{wherelist}[2]
+  \item[{$y$}] \parbox[t]{\linewidth}{\raggedright true value or label}
+  \item[{$\hat y$}] \parbox[t]{\linewidth}{\raggedright current prediction}
+  \item[{$p=\sigma(\hat y)$}] \parbox[t]{\linewidth}{\raggedright predicted probability}
+\end{wherelist}
+
+
+\section{The best leaf value and the best split}
+Add up $g$ and $h$ over the examples that land in a leaf: $G = \sum g_i$, $H = \sum h_i$. Minimising the parabola plus the penalty gives neat closed-form answers:
+\begin{keyformula}[Optimal leaf weight and split gain]
+\[w^* = -\frac{G}{H + \lambda}\qquad\qquad \text{Gain} = \frac12\left[\frac{G_L^2}{H_L+\lambda} + \frac{G_R^2}{H_R+\lambda} - \frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right] - \gamma\]
+\begin{wherelist}[2]
+  \item[{$w^*$}] \parbox[t]{\linewidth}{\raggedright best value for a leaf}
+  \item[{$G$}] \parbox[t]{\linewidth}{\raggedright sum of $g_i$ of the examples in the leaf}
+  \item[{$H$}] \parbox[t]{\linewidth}{\raggedright sum of $h_i$ in the leaf}
+  \item[{$G_L,\ H_L$}] \parbox[t]{\linewidth}{\raggedright the same sums in the left child}
+  \item[{$G_R,\ H_R$}] \parbox[t]{\linewidth}{\raggedright the same sums in the right child}
+  \item[{$\lambda$}] \parbox[t]{\linewidth}{\raggedright L2 penalty: makes each step cautious}
+  \item[{$\gamma$}] \parbox[t]{\linewidth}{\raggedright minimum gain needed to split}
+  \item[{Gain}] \parbox[t]{\linewidth}{\raggedright improvement in the objective from the split}
+\end{wherelist}
+\end{keyformula}
+The gain compares "left child score + right child score" with "score if we don't split". If the gain is not positive (after paying $\gamma$), the split is not made: this is built-in pruning.
+\begin{worked}[Worked Example — choosing a split by hand]
+Four examples with targets $y = 1,\ 2,\ 8,\ 9$; current prediction $\hat y = 5$ for all (squared error, $\lambda = 1$, $\gamma = 0$).\\
+Gradients $g = \hat y - y = 4,\ 3,\ -3,\ -4$; Hessians $h = 1$ each.\\[3pt]
+\textbf{Split A}: $\{1, 2\}$ $\mid$ $\{8, 9\}$. Left: $G_L = 7, H_L = 2$; right: $G_R = -7, H_R = 2$; parent: $G = 0, H = 4$.\\
+Gain $= \frac12\left[\frac{49}{3} + \frac{49}{3} - \frac{0}{5}\right] = \mathbf{16.3}$.\\[2pt]
+\textbf{Split B}: $\{1\}$ $\mid$ $\{2, 8, 9\}$. Left: $G = 4, H = 1$; right: $G = -4, H = 3$.\\
+Gain $= \frac12\left[\frac{16}{2} + \frac{16}{4} - 0\right] = \mathbf{6.0}$.\\[3pt]
+Split A wins. Leaf values: left $w^* = -\frac{7}{2+1} = -2.33$, right $+2.33$. With learning rate $0.3$ the predictions move from 5 to $4.3$ and $5.7$.\\
+Note: without $\lambda$ the left leaf would be $-3.5$ (the full average residual). $\lambda$ makes each step more cautious.
+\end{worked}
+\begin{memory}
+\textbf{"G over H, with a lambda to calm it."} Leaf weight $= -G/(H+\lambda)$; split only if the gain beats $\gamma$.
+\end{memory}
+
+\section{The engineering that makes it "extreme"}
+\begin{itemize}
+\item \textbf{Missing values}: at each split XGBoost learns a default direction for missing values (left or right), whichever gives more gain. No need to fill gaps.
+\item \textbf{Histogram split finding} (\code{tree\_method="hist"}): bucket each feature into $\sim$256 bins, so only bin edges are tested. Very fast.
+\item \textbf{Parallel and cache-aware}: split search runs on all CPU cores; GPUs are supported.
+\item \textbf{Row and column subsampling} (\code{subsample}, \code{colsample\_bytree}), borrowed from random forests.
+\item \textbf{min\_child\_weight}: a leaf must have $H \ge$ this value. For squared error that is simply a minimum number of samples.
+\item \textbf{Early stopping} on a validation set, and \code{scale\_pos\_weight} for imbalanced classes.
+\end{itemize}
+
+\section{Tuning XGBoost}
+\begin{center}\small
+\begin{tabular}{p{4.0cm}p{6.2cm}p{4.6cm}}\toprule
+\thead{Setting} & \thead{What it controls} & \thead{Typical values}\\\midrule
+\code{learning\_rate} (eta) & step size per tree & 0.01–0.3\\
+\code{n\_estimators} & max trees (use early stopping) & 100–5000\\
+\code{max\_depth} & tree size / interactions & 3–8\\
+\code{min\_child\_weight} & minimum evidence per leaf & 1–10\\
+\code{gamma} & minimum gain to split & 0–5\\
+\code{reg\_lambda}, \code{reg\_alpha} & L2 / L1 penalty on leaf values & 0–10\\
+\code{subsample}, \code{colsample\_bytree} & row / column sampling & 0.6–1.0\\
+\code{scale\_pos\_weight} & weight of the rare class & (\#negatives / \#positives)\\\bottomrule
+\end{tabular}
+\end{center}
+A good recipe: fix \code{learning\_rate=0.05}, use early stopping, tune \code{max\_depth} and \code{min\_child\_weight}, then the sampling settings, then the penalties.
+
+\begin{center}\small
+\begin{tabular}{p{7.4cm}p{7.4cm}}\toprule
+\thead{Strengths} & \thead{Weaknesses}\\\midrule
+Top accuracy on tabular data; fast. & Many hyperparameters.\\
+Built-in regularisation, missing-value handling, early stopping. & Less interpretable than one tree.\\
+Scales to millions of rows; GPU support. & Usually beaten by neural networks on images and text.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remember}
+\begin{itemize}
+\item Objective = loss + $\gamma T + \frac12\lambda\sum w^2$.
+\item Uses gradients $g$ and Hessians $h$: leaf weight $-G/(H+\lambda)$, split gain formula with $-\gamma$.
+\item Handles missing values, subsamples rows/columns, uses histograms and parallelism.
+\item Tune with a small learning rate and early stopping.
+\end{itemize}
+\end{remember}
+
+\section{Project 15: Credit Card Default Risk}
+\projectcard{Hard}{Credit Card Default Risk}{A bank wants to find customers likely to miss their credit card payments next month, so it can contact them early. Only about 1 in 10 customers default, which makes the problem imbalanced.}{20\,000 simulated customers (credit limit, age, utilisation, late payments, income with 5\% missing, tenure) whose defaults follow a hidden risk rule with an interaction.}{Imbalanced classes and \code{scale\_pos\_weight}; early stopping on a validation set; missing values handled natively; ROC-AUC vs PR-AUC; choosing a threshold; gain importance; speed comparison.}
+\input{gen/p15_xgb_code}
+\progoutput{out/p15_xgb.txt}
+\input{gen/p15_xgb_figs}
+\subsection*{Reading the results}
+\begin{itemize}
+\item Early stopping found that 77 trees were enough; the whole training took a fraction of a second.
+\item A test ROC-AUC of 0.87 means the model ranks a random defaulter above a random good customer 87\% of the time. The PR-AUC of 0.54 is five times the 0.11 you would get by guessing — the honest score for a rare event.
+\item The threshold is a business choice: at 0.5 the bank catches 331 of 430 defaulters but bothers 703 good customers; at 0.7 it catches 207 with only 198 false alarms.
+\item Classic scikit-learn gradient boosting reaches the same accuracy but needed us to fill missing incomes and took about 30 times longer (timings vary by computer).
+\item The importance chart puts late payments and utilisation on top: the model has found the real risk drivers.
+\end{itemize}

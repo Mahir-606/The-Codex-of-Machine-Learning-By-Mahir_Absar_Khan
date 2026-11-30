@@ -1,0 +1,10 @@
+kNN default   CV R2 = 0.348 +/- 0.070
+tree default  CV R2 = -0.040 +/- 0.153
+Grid search: 76 combos in 1.9s
+  best: {'kneighborsregressor__n_neighbors': 21, 'kneighborsregressor__p': 2, 'kneighborsreg
+  ressor__weights': 'distance'} CV R2 = 0.422
+Random search: 40 combos in 0.3s
+  best: {'max_depth': 5, 'max_features': None, 'min_samples_leaf': 52} CV R2 = 0.338
+kNN tuned     test R2 = 0.433
+tree tuned    test R2 = 0.367
+tree default  test R2 = -0.003

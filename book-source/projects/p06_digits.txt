@@ -1,0 +1,55 @@
+##STEP Step 1 — Tools
+import numpy as np  #: Arrays.
+import matplotlib.pyplot as plt  #: Pictures.
+from sklearn.datasets import load_digits  #: 1\,797 handwritten digits, each an 8×8 grey image.
+from sklearn.model_selection import train_test_split, GridSearchCV  #: Splitting, and automatic search over settings.
+from sklearn.preprocessing import StandardScaler  #: Scaling (SVMs are distance-based, so this matters).
+from sklearn.pipeline import make_pipeline  #: Scaling + model in one object.
+from sklearn.svm import SVC  #: Support Vector Classifier.
+from sklearn.metrics import classification_report, ConfusionMatrixDisplay  #: Grading tools.
+##STEP Step 2 — Look at the data
+digits = load_digits()  #: Load the images and labels.
+X, y = digits.data, digits.target  #: `X`: each image flattened to 64 pixel values (0–16); `y`: the digit 0–9.
+print("Images:", X.shape, " labels:", np.unique(y))  #: 1797 rows × 64 columns; labels 0 to 9.
+fig, axes = plt.subplots(2, 8, figsize=(10, 2.8))  #: A grid of 2×8 small pictures.
+for ax, img, lab in zip(axes.ravel(), digits.images, y):  #: For the first 16 images\dots
+    ax.imshow(img, cmap="gray_r")  #: \dots{}draw the 8×8 image in grey (dark = ink)\dots
+    ax.set_title(lab); ax.axis("off")  #: \dots{}with its label above and no axes.
+#%FIG The first 16 handwritten digits. Each is only 8 × 8 = 64 pixels.
+plt.show()  #: Display.
+##STEP Step 3 — Split
+X_tr, X_te, y_tr, y_te = train_test_split(  #: 25\% of images become the hidden test set\dots
+    X, y, test_size=0.25, stratify=y, random_state=0)  #: \dots{}with every digit equally represented.
+##STEP Step 4 — Try three kernels with default settings
+for kernel in ["linear", "poly", "rbf"]:  #: Straight boundaries, polynomial curves, and the radial "bump" kernel.
+    clf = make_pipeline(StandardScaler(), SVC(kernel=kernel))  #: Scale, then SVM with that kernel.
+    clf.fit(X_tr, y_tr)  #: Train (find the support vectors and the widest margins).
+    print(f"{kernel:>6} kernel: test accuracy = {clf.score(X_te, y_te):.3f}")  #: Grade each kernel.
+##STEP Step 5 — Tune C and gamma for the RBF kernel
+pipe = make_pipeline(StandardScaler(), SVC(kernel="rbf"))  #: The model whose settings we will tune.
+grid = {"svc__C": [0.1, 1, 10, 100],  #: Candidate values of C (how strongly mistakes are punished)\dots
+        "svc__gamma": [0.001, 0.01, 0.1]}  #: \dots{}and of gamma (how far each support vector's influence reaches).
+search = GridSearchCV(pipe, grid, cv=5, n_jobs=-1)  #: Try all 12 combinations with 5-fold cross-validation, using all CPU cores.
+search.fit(X_tr, y_tr)  #: Run the search on the training data only.
+print("Best settings:", search.best_params_)  #: The winning combination.
+print("Best CV accuracy:", round(search.best_score_, 4))  #: Its average cross-validation score.
+##STEP Step 6 — Final exam
+best = search.best_estimator_  #: The pipeline re-trained on all training data with the best settings.
+y_pred = best.predict(X_te)  #: Predict the hidden test digits.
+print("Test accuracy:", round((y_pred == y_te).mean(), 4))  #: Share of correct digits.
+svc = best.named_steps["svc"]  #: Pull the SVM out of the pipeline.
+print("Support vectors used:", svc.n_support_.sum(), "of", len(X_tr))  #: Only these training images define the boundaries.
+print(classification_report(y_te, y_pred, digits=3))  #: Precision/recall/F1 for every digit.
+##STEP Step 7 — Look at the mistakes
+wrong = np.where(y_pred != y_te)[0]  #: Positions of the test images the model got wrong.
+fig, ax = plt.subplots(1, 2, figsize=(11, 4.2))  #: Two panels.
+ConfusionMatrixDisplay.from_predictions(y_te, y_pred, ax=ax[0],  #: Confusion matrix on the left\dots
+    cmap="Oranges", colorbar=False)  #: \dots{}in orange, without colour bar.
+ax[1].axis("off")  #: The right panel will hold small images, so hide its axes.
+for k, i in enumerate(wrong[:6]):  #: For up to six mistakes\dots
+    sub = ax[1].inset_axes([0.17*k, 0.3, 0.15, 0.4])  #: \dots{}make a tiny picture box side by side\dots
+    sub.imshow(X_te[i].reshape(8, 8), cmap="gray_r")  #: \dots{}draw the misread digit\dots
+    sub.set_title(f"true {y_te[i]}\nsaid {y_pred[i]}", fontsize=9)  #: \dots{}showing the truth and the guess\dots
+    sub.axis("off")  #: \dots{}without axes.
+#%FIG Left: almost everything lies on the diagonal. Right: some of the few digits the SVM misread — even a human might hesitate.
+plt.show()  #: Display.
